@@ -136,6 +136,29 @@ versions/<id>/                    per-version build, properties, libs.versions.t
 lib/versions.json                 version manifest (1.21.11 → 26.3)
 ```
 
+## Discord release announcer
+
+The repo includes a small GitHub Action that posts the newest GitHub release
+(including the jar download link) to a Discord channel via webhook:
+
+- **Automatic:** whenever a GitHub release is published.
+- **On demand:** GitHub → **Actions** → **Discord — latest SuperZ release** → **Run workflow**.
+
+Setup:
+
+1. In Discord: **Server Settings → Integrations → Webhooks → New Webhook**, choose
+   the channel, copy the webhook URL.
+2. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**
+   named `DISCORD_WEBHOOK_URL`, paste the webhook URL.
+3. Optional: add a `DISCORD_INVITE` secret to change the invite shown in the embed
+   (defaults to https://discord.gg/PEYMHKbZVV).
+
+No webhook URL is stored in the source. Test locally without posting:
+
+```sh
+python3 scripts/discord_release.py --dry-run
+```
+
 ## License
 
 - Main client: **MIT** — see [LICENSE](LICENSE).
