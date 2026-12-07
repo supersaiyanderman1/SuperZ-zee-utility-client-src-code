@@ -19,3 +19,8 @@ config/
 
 # Keep the Gradle wrapper jar tracked
 !gradle/wrapper/gradle-wrapper.jar
+
+# Local-only compatibility experiments (not part of the public release)
+bridge/
+common/src/main/java/dev/superz/bridge/
+NOTICE.md

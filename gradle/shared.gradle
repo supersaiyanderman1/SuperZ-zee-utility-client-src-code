@@ -2,8 +2,6 @@
 // Each version project defines: minecraft_version, mappings_flavor, loader_version,
 // java_version, maven_group, archives_base_name, mod_version and superzRoot.
 
-def hasMeteor = project.hasProperty('meteorJar')
-
 version = "${project.mod_version}+mc${project.minecraft_version}"
 group = project.maven_group
 
@@ -17,16 +15,6 @@ repositories {
 }
 
 dependencies {
-    // Optional compile-only bridge for Meteor Client. Supply the jars yourself:
-    //   ./gradlew build -PmeteorJar=/path/to/meteor-client.jar -PorbitJar=/path/to/orbit.jar
-    // Without them SuperZ builds and runs standalone.
-    if (hasMeteor) {
-        compileOnly files(project.property('meteorJar'))
-    }
-    if (project.hasProperty('orbitJar')) {
-        compileOnly files(project.property('orbitJar'))
-    }
-
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
 
     if (project.mappings_flavor == 'yarn') {
@@ -45,10 +33,9 @@ sourceSets {
     main {
         java.srcDirs = [new File(superzRoot, 'common/src/main/java')]
         resources.srcDirs = [new File(superzRoot, 'common/src/main/resources')]
-        // Meteor bridge is compiled only when the optional jars are supplied.
-        if (!hasMeteor) {
-            java.exclude 'dev/superz/bridge/**'
-        }
+        // Only shipped packages are compiled; local-only extras stay out of builds.
+        java.include 'dev/superz/SuperZ.java', 'dev/superz/core/**',
+                'dev/superz/config/**', 'dev/superz/ui/**', 'dev/superz/mixin/**'
     }
     client {
         java.srcDirs = [new File(superzRoot, 'common/src/main/java/client')]
@@ -69,18 +56,6 @@ tasks.withType(ProcessResources).configureEach {
         expand version: project.version,
                 minecraft_version: project.minecraft_version,
                 java_version: project.java_version
-    }
-    if (!hasMeteor) {
-        // Source file stays valid JSON (Loom parses it); strip the optional
-        // Meteor entrypoint from the built jar when its bridge was not compiled.
-        doLast {
-            def modJson = new File(destinationDir, 'fabric.mod.json')
-            if (modJson.exists()) {
-                def parsed = new groovy.json.JsonSlurper().parse(modJson, 'UTF-8')
-                parsed.entrypoints.remove('meteor')
-                modJson.setText(groovy.json.JsonOutput.toJson(parsed) + '\n', 'UTF-8')
-            }
-        }
     }
 }
 

@@ -2,7 +2,7 @@
 
 **SZ · Dragon Ball themed anarchy client for Minecraft Fabric.**
 
-Fresh, standalone client: no Meteor code, no copied modules. 100 registered modules,
+Fresh, standalone client: no third-party client code, no copied modules. 100 registered modules,
 a Dragon Ball theme system, ClickGUI, HUD/arraylist, HUD editor, notifications and
 JSON config. Module behaviour is rolled out gradually; this build marks each entry
 `LIVE`, `TEST` or `PLANNED` in the GUI and HUD.
@@ -42,46 +42,6 @@ Other version targets are configured in `versions/` and documented in `lib/READM
 
 Config is saved to `config/superz.json`.
 
-## Open-source module bridge (Meteor Client)
-
-SuperZ can also plug into an open-source client's module system instead of using
-its own GUI. When Meteor Client 1.21.11 is installed, the `meteor` entrypoint in
-`fabric.mod.json` loads `dev.superz.bridge.SuperZBridgeAddon`, which registers all
-100 SuperZ modules as real Meteor modules (`sz_<id>` names to avoid replacing
-Meteor's built-ins). Meteor's ClickGUI, HUD and settings then display/toggle them,
-and toggles sync both ways with SuperZ's runtime.
-
-The dependency is **compile-only** and optional, so SuperZ still builds and
-runs standalone without Meteor. To compile the bridge, pass your own jars:
-
-```sh
-./gradlew build -PmeteorJar=/path/to/meteor-client.jar -PorbitJar=/path/to/orbit.jar
-```
-
-The bridge lives in `common/src/main/java/dev/superz/bridge/`.
-
-## OpenMio 1.21.1 combat bridge
-
-A second, independent bridge is in `bridge/openmio/`. It is a tiny reflection-only
-Fabric mod that runs on **Minecraft 1.21.1** alongside **OpenMio** (mod id `mio`)
-and exposes the 22 SuperZ combat modules through OpenMio's real combat modules:
-
-```sh
-./bridge/openmio/build.sh
-# output: bridge/openmio/build/libs/SuperZ-OpenMio-Combat-0.5.0.jar
-```
-
-Install that jar together with OpenMio 1.21.1. The bridge:
-- finds OpenMio's module manager and maps SuperZ combat ids to OpenMio classes
-  (AutoCrystal, Aura, BedAura, AnchorAura, Criticals, FeetPlace, AutoArmor, Offhand, etc.),
-- brands their ClickGUI descriptions with `SZ | ...` and adds `sz_<id>` aliases,
-- polls `config/superz.json` and calls OpenMio's `enable()`/`disable()` on the
-  mapped modules, so toggling a SuperZ combat module drives OpenMio's module.
-
-It has no compile-time dependency on Minecraft or OpenMio, so it builds offline
-with only Fabric Loader on the classpath. It carries GPL-3.0 attribution because
-OpenMio is GPL-3.0.
-
 ## Hack GUI (Mio-style) + Themes tab
 
 The ClickGUI now has a **Themes** tab. Choose between:
@@ -102,7 +62,7 @@ palette and your previous Dragon Ball theme is restored when you switch it off.
 - No decorative animation, gradient stripes, hover blends or alpha glow — flat solid panels.
 - No sounds are played by the client in either mode.
 - Shader-free rendering: ESP is drawn as flat one-pixel outline boxes with no fill,
-  plus optional tracers and name tags (Meteor-style utility look).
+  plus optional tracers and name tags (compact utility look).
 - HUD becomes plain text without panels; arraylist is capped at 24 rows.
 - ESP targets are snapshotted at 4 Hz and capped at 64 targets / 32 drawn.
 
@@ -179,7 +139,6 @@ lib/versions.json                 version manifest (1.21.11 → 26.3)
 ## License
 
 - Main client: **MIT** — see [LICENSE](LICENSE).
-- OpenMio combat bridge (`bridge/openmio/`): **GPL-3.0** — see [NOTICE.md](NOTICE.md).
 - Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 > Only use this on servers that explicitly allow client modifications.

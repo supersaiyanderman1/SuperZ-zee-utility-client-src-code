@@ -14,18 +14,6 @@ Thanks for helping cook. 🍳
 
 Output: `build/libs/SuperZ-<version>+mc<minecraft-version>.jar`.
 
-Optional: to compile the Meteor Client bridge, supply the jars yourself:
-
-```sh
-./gradlew build -PmeteorJar=/path/to/meteor-client.jar -PorbitJar=/path/to/orbit.jar
-```
-
-The OpenMio bridge is built separately:
-
-```sh
-./bridge/openmio/build.sh
-```
-
 ## Where things live
 
 - `common/src/main/java/dev/superz/` — shared client source
@@ -51,5 +39,4 @@ modules.
 
 ## License
 
-By contributing you agree that your contributions are MIT licensed, except for
-changes to `bridge/openmio/`, which are GPL-3.0 (see `NOTICE.md`).
+By contributing you agree that your contributions are MIT licensed.

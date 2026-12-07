@@ -11,8 +11,7 @@
     "superz.mixins.json"
   ],
   "entrypoints": {
-    "client": ["dev.superz.SuperZ"],
-    "meteor": ["dev.superz.bridge.SuperZBridgeAddon"]
+    "client": ["dev.superz.SuperZ"]
   },
   "depends": {
     "fabricloader": ">=0.18.2",
