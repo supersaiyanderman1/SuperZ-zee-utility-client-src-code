@@ -1,0 +1,6 @@
+plugins {
+    id 'fabric-loom' version '1.14-SNAPSHOT'
+}
+
+ext.superzRoot = file('../../')
+apply from: new File(superzRoot, 'gradle/shared.gradle')

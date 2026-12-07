@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.superz.mixin",
+  "mixins": [
+    "SuperZMinecraftClientMixin"
+  ],
+  "refmap": "superz.refmap.json"
+}

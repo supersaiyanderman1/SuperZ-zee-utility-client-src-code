@@ -1,0 +1,89 @@
+// Shared build logic for every SuperZ Minecraft version.
+// Each version project defines: minecraft_version, mappings_flavor, loader_version,
+// java_version, maven_group, archives_base_name, mod_version and superzRoot.
+
+def hasMeteor = project.hasProperty('meteorJar')
+
+version = "${project.mod_version}+mc${project.minecraft_version}"
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+}
+
+dependencies {
+    // Optional compile-only bridge for Meteor Client. Supply the jars yourself:
+    //   ./gradlew build -PmeteorJar=/path/to/meteor-client.jar -PorbitJar=/path/to/orbit.jar
+    // Without them SuperZ builds and runs standalone.
+    if (hasMeteor) {
+        compileOnly files(project.property('meteorJar'))
+    }
+    if (project.hasProperty('orbitJar')) {
+        compileOnly files(project.property('orbitJar'))
+    }
+
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+    if (project.mappings_flavor == 'yarn') {
+        mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-lifecycle-events-v1:${project.lifecycle_events_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-rendering-v1:${project.rendering_version}"
+    } else {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDirs = [new File(superzRoot, 'common/src/main/java')]
+        resources.srcDirs = [new File(superzRoot, 'common/src/main/resources')]
+        // Meteor bridge is compiled only when the optional jars are supplied.
+        if (!hasMeteor) {
+            java.exclude 'dev/superz/bridge/**'
+        }
+    }
+    client {
+        java.srcDirs = [new File(superzRoot, 'common/src/main/java/client')]
+        resources.srcDirs = [new File(superzRoot, 'common/src/main/resources/client')]
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = project.java_version as int
+}
+
+tasks.withType(ProcessResources).configureEach {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', project.minecraft_version
+    inputs.property 'java_version', project.java_version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version,
+                minecraft_version: project.minecraft_version,
+                java_version: project.java_version
+    }
+    if (!hasMeteor) {
+        // Source file stays valid JSON (Loom parses it); strip the optional
+        // Meteor entrypoint from the built jar when its bridge was not compiled.
+        doLast {
+            def modJson = new File(destinationDir, 'fabric.mod.json')
+            if (modJson.exists()) {
+                def parsed = new groovy.json.JsonSlurper().parse(modJson, 'UTF-8')
+                parsed.entrypoints.remove('meteor')
+                modJson.setText(groovy.json.JsonOutput.toJson(parsed) + '\n', 'UTF-8')
+            }
+        }
+    }
+}
+
+tasks.named('remapJar') {
+    archiveFileName = "SuperZ-${project.version}.jar"
+}

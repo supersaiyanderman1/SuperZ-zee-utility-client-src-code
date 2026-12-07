@@ -1,0 +1,8 @@
+plugins {
+    id 'fabric-loom' version '1.14-SNAPSHOT'
+}
+
+// Default build target: Minecraft 1.21.11. Other versions live in versions/* and
+// are built with `./gradlew -p versions/v26_1 build` (see lib/README.md).
+ext.superzRoot = file('.')
+apply from: 'gradle/shared.gradle'

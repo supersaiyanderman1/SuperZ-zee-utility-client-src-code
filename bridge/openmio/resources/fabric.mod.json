@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "superz-openmio-combat",
+  "version": "0.5.0",
+  "name": "SuperZ Combat Bridge for OpenMio",
+  "description": "Exposes SuperZ-branded combat modules through OpenMio's module system on Minecraft 1.21.1.",
+  "authors": ["SuperZ"],
+  "license": "GPL-3.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.superz.openmio.OpenMioCombatBridge"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16",
+    "minecraft": ">=1.21.1"
+  }
+}

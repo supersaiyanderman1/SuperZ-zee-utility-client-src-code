@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "superz",
+  "version": "${version}",
+  "name": "SuperZ — Anarchy Client",
+  "description": "SZ · Dragon-Ball themed Fabric anarchy client — Beta 0.5 build.",
+  "authors": ["SuperZ"],
+  "license": "MIT",
+  "environment": "client",
+  "mixins": [
+    "superz.mixins.json"
+  ],
+  "entrypoints": {
+    "client": ["dev.superz.SuperZ"],
+    "meteor": ["dev.superz.bridge.SuperZBridgeAddon"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.2",
+    "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}"
+  },
+  "suggests": {
+    "fabric-api": "*"
+  }
+}

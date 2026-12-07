@@ -1,0 +1,16 @@
+[versions]
+minecraft = "1.21.11"
+yarn = "1.21.11+build.3"
+fabric-loader = "0.18.2"
+fabric-lifecycle = "2.6.15+4ebb5c083e"
+fabric-rendering = "16.2.7+f4ffd2e53e"
+java = "21"
+loom = "1.14-SNAPSHOT"
+
+[libraries]
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+yarn = { module = "net.fabricmc:yarn", version.ref = "yarn" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+
+[plugins]
+fabric-loom = { id = "fabric-loom", version.ref = "loom" }

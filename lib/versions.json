@@ -1,0 +1,63 @@
+{
+  "client": "SuperZ",
+  "codename": "SZ",
+  "version": "0.5.0-beta",
+  "sharedSource": "common/src/main",
+  "versions": [
+    {
+      "id": "v1_21_11",
+      "minecraft": "1.21.11",
+      "mappings": "yarn",
+      "yarn": "1.21.11+build.3",
+      "loader": "0.18.2",
+      "loom": "1.14-SNAPSHOT",
+      "java": 21,
+      "status": "buildable"
+    },
+    {
+      "id": "v26_1",
+      "minecraft": "26.1",
+      "mappings": "official",
+      "loader": "0.19.5",
+      "loom": "1.18-SNAPSHOT",
+      "java": 25,
+      "status": "needs-adapter"
+    },
+    {
+      "id": "v26_1_1",
+      "minecraft": "26.1.1",
+      "mappings": "official",
+      "loader": "0.19.5",
+      "loom": "1.18-SNAPSHOT",
+      "java": 25,
+      "status": "needs-adapter"
+    },
+    {
+      "id": "v26_1_2",
+      "minecraft": "26.1.2",
+      "mappings": "official",
+      "loader": "0.19.5",
+      "loom": "1.18-SNAPSHOT",
+      "java": 25,
+      "status": "needs-adapter"
+    },
+    {
+      "id": "v26_2",
+      "minecraft": "26.2",
+      "mappings": "official",
+      "loader": "0.19.5",
+      "loom": "1.18-SNAPSHOT",
+      "java": 25,
+      "status": "needs-adapter"
+    },
+    {
+      "id": "v26_3",
+      "minecraft": "26.3",
+      "mappings": "official",
+      "loader": "0.19.5",
+      "loom": "1.18-SNAPSHOT",
+      "java": 25,
+      "status": "needs-adapter"
+    }
+  ]
+}
