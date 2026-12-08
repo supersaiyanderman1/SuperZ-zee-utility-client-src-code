@@ -83,11 +83,11 @@ public final class ClickGuiScreen extends Screen {
             context.fill(panelX, panelY, panelX + panelW, panelY + 2, theme.secondary());
         }
 
-        context.drawText(client.textRenderer, theme.sigil(), panelX + 20, panelY + 18, theme.primary(), false);
-        context.drawText(client.textRenderer, "SUPERZ", panelX + 48, panelY + 18, 0xFFFFFFFF, false);
-        context.drawText(client.textRenderer, flat ? "UTILITY / LOW END" : "ANARCHY CLIENT  /  0.1 TEST",
+        GuiText.draw(context, client.textRenderer, theme.sigil(), panelX + 20, panelY + 18, theme.primary(), false);
+        GuiText.draw(context, client.textRenderer, "SUPERZ", panelX + 48, panelY + 18, 0xFFFFFFFF, false);
+        GuiText.draw(context, client.textRenderer, flat ? "UTILITY / LOW END" : "ANARCHY CLIENT  /  0.1 TEST",
                 panelX + 130, panelY + 19, 0xFFAAB7C6, false);
-        context.drawText(client.textRenderer, "100 MODULES  ·  RIGHT SHIFT  ·  ESC",
+        GuiText.draw(context, client.textRenderer, "100 MODULES  ·  RIGHT SHIFT  ·  ESC",
                 panelX + panelW - 232, panelY + 19, 0xFF9BA8B8, false);
 
         int tabX = panelX + 22;
@@ -100,7 +100,7 @@ public final class ClickGuiScreen extends Screen {
                         active ? withAlpha(flat ? theme.primary() : item.color(), flat ? 70 : 70) : 0xAA101721);
                 if (active) context.fill(tabX, tabY + 20, tabX + tabW, tabY + 22, item.color());
             }
-            context.drawText(client.textRenderer, item.title(), tabX + 9, tabY + 6,
+            GuiText.draw(context, client.textRenderer, item.title(), tabX + 9, tabY + 6,
                     active ? (flat ? theme.primary() : item.color()) : 0xFFD1D9E3, false);
             tabX += tabW + 6;
         }
@@ -108,7 +108,7 @@ public final class ClickGuiScreen extends Screen {
         context.fill(tabX, tabY, tabX + themesW, tabY + 22,
                 themesTab ? withAlpha(theme.primary(), 70) : 0xAA101721);
         if (themesTab) context.fill(tabX, tabY + 20, tabX + themesW, tabY + 22, theme.primary());
-        context.drawText(client.textRenderer, "Themes", tabX + 9, tabY + 6,
+        GuiText.draw(context, client.textRenderer, "Themes", tabX + 9, tabY + 6,
                 themesTab ? theme.primary() : 0xFFD1D9E3, false);
 
         int contentX = panelX + 22;
@@ -116,7 +116,7 @@ public final class ClickGuiScreen extends Screen {
         int contentW = panelW - 44;
         if (!flat) context.fill(contentX, contentY, contentX + contentW, contentY + 26, 0xAA0A1018);
         String searchLabel = searchFocused ? "> " + search + "_" : "SEARCH  " + (search.isEmpty() ? "modules" : search);
-        context.drawText(client.textRenderer, searchLabel, contentX + 9, contentY + 8,
+        GuiText.draw(context, client.textRenderer, searchLabel, contentX + 9, contentY + 8,
                 searchFocused ? theme.primary() : 0xFF8E9BAB, false);
 
         if (themesTab) {
@@ -128,7 +128,7 @@ public final class ClickGuiScreen extends Screen {
         int capacity = Math.max(1, (panelY + panelH - rowY - 92) / rowH);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, modules.size() - capacity)));
         if (modules.isEmpty()) {
-            context.drawText(client.textRenderer, "No modules found. Try a different search.",
+            GuiText.draw(context, client.textRenderer, "No modules found. Try a different search.",
                     contentX + 4, rowY + 8, 0xFF9BA8B8, false);
         } else {
             for (int i = 0; i < Math.min(capacity, modules.size() - scroll); i++) {
@@ -143,20 +143,20 @@ public final class ClickGuiScreen extends Screen {
                 }
                 int switchColor = module.enabled() ? theme.primary() : 0xFF485462;
                 if (!flat) context.fill(contentX + 8, y + 11, contentX + 26, y + 30, withAlpha(switchColor, 210));
-                context.drawText(client.textRenderer, module.enabled() ? "ON" : "OFF",
+                GuiText.draw(context, client.textRenderer, module.enabled() ? "ON" : "OFF",
                         contentX + (flat ? 8 : 11), y + 16, switchColor, false);
-                context.drawText(client.textRenderer, module.name(), contentX + 36, y + 6,
+                GuiText.draw(context, client.textRenderer, module.displayName(), contentX + 36, y + 6,
                         module.enabled() ? theme.primary() : 0xFFE3E9F0, false);
-                context.drawText(client.textRenderer, module.description(), contentX + 36, y + 22, 0xFF91A0B0, false);
+                GuiText.draw(context, client.textRenderer, module.description(), contentX + 36, y + 22, 0xFF91A0B0, false);
                 if (!module.settings().isEmpty()) {
                     Setting setting = module.settings().get(0);
                     int cx = contentX + contentW - 130;
-                    context.drawText(client.textRenderer, setting.label(), cx, y + 21, 0xFF8492A1, false);
-                    context.drawText(client.textRenderer, setting.display(), cx + 76, y + 21, 0xFFE7EDF5, false);
+                    GuiText.draw(context, client.textRenderer, setting.label(), cx, y + 21, 0xFF8492A1, false);
+                    GuiText.draw(context, client.textRenderer, setting.display(), cx + 76, y + 21, 0xFFE7EDF5, false);
                 }
             }
             if (modules.size() > capacity) {
-                context.drawText(client.textRenderer, (scroll + 1) + "-" + Math.min(modules.size(), scroll + capacity)
+                GuiText.draw(context, client.textRenderer, (scroll + 1) + "-" + Math.min(modules.size(), scroll + capacity)
                                 + " of " + modules.size() + "  ·  scroll to browse",
                         contentX, rowY + capacity * rowH + 2, 0xFF8694A3, false);
             }
@@ -173,7 +173,7 @@ public final class ClickGuiScreen extends Screen {
         bx = button(context, client, bx, footerY, 96, Config.lowEnd ? "LOW END  ON" : "LOW END  OFF", theme, mouseX, mouseY, flat, 5);
         bx = button(context, client, bx, footerY, 106, "HUD EDITOR", theme, mouseX, mouseY, flat, 6);
         button(context, client, panelX + panelW - 92, footerY, 80, "SAVE", theme, mouseX, mouseY, flat, 7);
-        context.drawText(client.textRenderer, "RIGHT CLICK A MODULE FOR SETTINGS  ·  saves to config/superz-0.1.json",
+        GuiText.draw(context, client.textRenderer, "RIGHT CLICK A MODULE FOR SETTINGS  ·  saves to config/superz-0.1.json",
                 contentX, panelY + panelH - 18, 0xFF718092, false);
         context.getMatrices().popMatrix();
         super.render(context, mouseX, mouseY, delta);
@@ -192,7 +192,7 @@ public final class ClickGuiScreen extends Screen {
         } else {
             context.fill(x, y + 22, x + w, y + 24, theme.secondary());
         }
-        context.drawText(client.textRenderer, label, x + 7, y + 7, hover ? theme.primary() : 0xFFD5DDE7, false);
+        GuiText.draw(context, client.textRenderer, label, x + 7, y + 7, hover ? theme.primary() : 0xFFD5DDE7, false);
         return x + w + 6;
     }
 
@@ -207,7 +207,7 @@ public final class ClickGuiScreen extends Screen {
                               int width, int mouseX, int mouseY) {
         Theme theme = Config.theme;
         int sy = y;
-        context.drawText(client.textRenderer, "GUI STYLE", x, sy, theme.primary(), false);
+        GuiText.draw(context, client.textRenderer, "GUI STYLE", x, sy, theme.primary(), false);
         sy += 16;
         int bx = x;
         bx = themeButton(context, client, bx, sy, 118, "SUPERZ",
@@ -221,7 +221,7 @@ public final class ClickGuiScreen extends Screen {
                 false, mouseX, mouseY);
         sy += 34;
 
-        context.drawText(client.textRenderer, "HACK / MIO CUSTOMIZATION", x, sy, theme.primary(), false);
+        GuiText.draw(context, client.textRenderer, "HACK / MIO CUSTOMIZATION", x, sy, theme.primary(), false);
         sy += 18;
         bx = x;
         bx = themeButton(context, client, bx, sy, 126, "ACCENT", false, mouseX, mouseY);
@@ -256,7 +256,7 @@ public final class ClickGuiScreen extends Screen {
         context.fill(x, y, x + w, y + 24,
                 selected ? withAlpha(theme.primary(), 90) : (hover ? 0xCC1B2733 : 0xAA101923));
         context.fill(x, y + 22, x + w, y + 24, selected ? theme.primary() : theme.secondary());
-        context.drawText(client.textRenderer, label, x + 7, y + 7,
+        GuiText.draw(context, client.textRenderer, label, x + 7, y + 7,
                 selected ? theme.primary() : 0xFFD5DDE7, false);
         return x + w + 8;
     }
@@ -358,7 +358,7 @@ public final class ClickGuiScreen extends Screen {
         Config.hackAccent = 0xFFFF5242;
         Config.hackPanel = 0xFF0B0D12;
         Config.hackOpacity = 226;
-        Config.hackRowHeight = 26;
+        Config.hackRowHeight = 22;
         Config.hackSidebarWidth = 132;
         Config.hackCompact = true;
         Config.hackTitle = "SUPERZ HACK";
@@ -375,7 +375,7 @@ public final class ClickGuiScreen extends Screen {
         for (Module module : SuperZ.MODULES.all()) {
             if (module.category() != category) continue;
             if (!needle.isEmpty()
-                    && !module.name().toLowerCase(Locale.ROOT).contains(needle)
+                    && !module.displayName().toLowerCase(Locale.ROOT).contains(needle)
                     && !module.description().toLowerCase(Locale.ROOT).contains(needle)) continue;
             result.add(module);
         }

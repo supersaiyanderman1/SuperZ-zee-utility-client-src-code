@@ -24,10 +24,33 @@ public final class HudRenderer {
         if (Config.arraylist) drawArrayList(context, client, theme);
         if (isEspActive()) EspRenderer.render(context);
         CapeRenderer.render(context);
+        drawCustomText(context, client, theme);
         if (enabled("block_highlight") || enabled("break_esp")) EspRenderer.renderBlockHighlight(context);
         if (enabled("trajectories")) EffectRenderer.renderTrajectory(context);
         EffectRenderer.render(context);
         SuperZ.NOTIFICATIONS.render(context);
+    }
+
+    private static void drawCustomText(DrawContext context, MinecraftClient client, Theme theme) {
+        Module module = SuperZ.MODULES.find("hud_text");
+        if (module == null || !module.enabled() || !module.flag("enabled", true)) return;
+        String[] lines = {
+                module.text("line_1", ""), module.text("line_2", ""), module.text("line_3", "")
+        };
+        int color = switch (module.mode("color", "White")) {
+            case "Orange" -> 0xFFFFB02E;
+            case "Purple" -> 0xFFD5A4FF;
+            case "Green" -> 0xFF80FF74;
+            case "Blue" -> 0xFF59D6FF;
+            default -> 0xFFFFFFFF;
+        };
+        int x = 8;
+        int y = context.getScaledWindowHeight() - 52;
+        for (String line : lines) {
+            if (line.isBlank()) continue;
+            GuiText.draw(context, client.textRenderer, line, x, y, color, false);
+            y -= 14;
+        }
     }
 
     private static boolean isEspActive() {
@@ -59,9 +82,9 @@ public final class HudRenderer {
             context.fill(x, y, x + width, y + 52, withAlpha(theme.panel(), Config.opacity));
             context.fill(x, y, x + 3, y + 52, theme.primary());
         }
-        context.drawText(client.textRenderer, "FPS  " + HudSnapshot.fps, x + 8, y + 4, theme.primary(), false);
-        context.drawText(client.textRenderer, "XYZ  " + HudSnapshot.coordinates, x + 8, y + 4 + line, 0xFFFFFFFF, false);
-        context.drawText(client.textRenderer, "SPD  " + HudSnapshot.speed, x + 8, y + 4 + line * 2, 0xFFC7D2DF, false);
+        GuiText.draw(context, client.textRenderer, "FPS  " + HudSnapshot.fps, x + 8, y + 4, theme.primary(), false);
+        GuiText.draw(context, client.textRenderer, "XYZ  " + HudSnapshot.coordinates, x + 8, y + 4 + line, 0xFFFFFFFF, false);
+        GuiText.draw(context, client.textRenderer, "SPD  " + HudSnapshot.speed, x + 8, y + 4 + line * 2, 0xFFC7D2DF, false);
     }
 
     private static void drawArrayList(DrawContext context, MinecraftClient client, Theme theme) {
@@ -74,20 +97,20 @@ public final class HudRenderer {
             context.fill(x, y, x + headerWidth, y + 18, withAlpha(theme.panel(), Config.opacity));
             context.fill(x, y, x + headerWidth, y + 2, theme.secondary());
         }
-        context.drawText(client.textRenderer, "SZ", x + 4, y + 3, theme.primary(), false);
-        context.drawText(client.textRenderer, "SUPERZ", x + 24, y + 3, 0xFFFFFFFF, false);
+        GuiText.draw(context, client.textRenderer, "SZ", x + 4, y + 3, theme.primary(), false);
+        GuiText.draw(context, client.textRenderer, "SUPERZ", x + 24, y + 3, 0xFFFFFFFF, false);
         y += 20;
 
         int row = 0;
         for (Module module : enabled) {
-            String label = module.name();
+            String label = module.displayName();
             int color = 0xFFFFFFFF;
             if (!Config.lowEnd) {
                 int rowWidth = client.textRenderer.getWidth(label) + 18;
                 context.fill(x, y, x + rowWidth, y + 15, withAlpha(theme.panel(), Config.opacity - 24));
                 context.fill(x, y, x + 2, y + 15, categoryColor(module.category(), theme));
             }
-            context.drawText(client.textRenderer, label, x + 6, y + 3, color, false);
+            GuiText.draw(context, client.textRenderer, label, x + 6, y + 3, color, false);
             y += Config.lowEnd ? 12 : 16;
             if (++row > 24) break;
         }
@@ -98,7 +121,7 @@ public final class HudRenderer {
         if (cachedRevision == revision) return sortedCache;
         sortedCache = SuperZ.MODULES.enabled().stream()
                 .sorted(Comparator.comparingInt((Module module) ->
-                        client.textRenderer.getWidth(module.name())).reversed())
+                        client.textRenderer.getWidth(module.displayName())).reversed())
                 .toList();
         cachedRevision = revision;
         return sortedCache;

@@ -1,11 +1,19 @@
-# SuperZ — Beta 0.6 build
+# SuperZ — Beta 0.7 build
 
 **SZ · Dragon Ball themed anarchy client for Minecraft Fabric.**
 
-Fresh, standalone client: no third-party client code, no copied modules. 102 registered modules,
+Fresh, standalone client: no third-party client code, no copied modules. 103 registered modules,
 a Dragon Ball theme system, ClickGUI, HUD/arraylist, HUD editor, notifications and
 JSON config. Module behaviour is rolled out gradually; `LIVE`, `TEST` and
 `PLANNED` statuses are tracked internally and in the catalogue.
+
+## What's new in Beta 0.7
+
+- **Cleaner Hack GUI:** compact 22px rows, slim header, subtle highlights and full
+  module names that auto-shrink to fit (no truncation).
+- **Custom text:** editable GUI header and footer lines, per-module custom names,
+  three configurable HUD text lines with colour, and four font styles
+  (Default / Alt / Bold / Small). All editable in the Themes tab / module settings.
 
 ## What's new in Beta 0.6
 
@@ -34,7 +42,7 @@ JSON config. Module behaviour is rolled out gradually; `LIVE`, `TEST` and
 ## Releases
 
 Prebuilt jars are on the [releases page](https://github.com/supersaiyanderman1/SuperZ-zee-utility-client-src-code/releases),
-including `test-2.0` (the Beta 0.6 build for Minecraft 1.21.11).
+including `test-3.0` (the Beta 0.7 build for Minecraft 1.21.11).
 
 ## Build / install
 
@@ -45,7 +53,7 @@ and an internet connection on first build.
 ./gradlew clean build                 # Minecraft 1.21.11
 ```
 
-Output: `build/libs/SuperZ-0.6.0+mc1.21.11.jar`
+Output: `build/libs/SuperZ-0.7.0+mc1.21.11.jar`
 Copy it into your Fabric `mods/` folder (Fabric Loader 0.18.2+).
 
 Other version targets are configured in `versions/` and documented in `lib/README.md`:
@@ -98,9 +106,9 @@ palette and your previous Dragon Ball theme is restored when you switch it off.
   re-sorted only when a module toggles.
 - `Runtime.tick` uses the manager's cached enabled list rather than scanning all 100 modules.
 
-## What actually works in Beta 0.6
+## What actually works in Beta 0.7
 
-**93 of 102 modules are active**; 9 remain `PLANNED` because they need packet-level
+**94 of 103 modules are active**; 9 remain `PLANNED` because they need packet-level
 mixins or external libraries (Xray, chams-style world rendering, capes, DiscordRPC,
 PingSpoof, Blink, XCarry, ChatSuffix, AutoReconnect, PacketLogger, AspectRatio).
 
@@ -117,12 +125,12 @@ PingSpoof, Blink, XCarry, ChatSuffix, AutoReconnect, PacketLogger, AspectRatio).
 - **Misc (7/18):** ClickGUI, HUD editor, colors, notifications, anti-AFK, spammer, timer.
 
 `TEST` modules (e.g. phase/clip, freecam, packet fly, anti-aim) are simplified
-approximations: the Beta 0.6 build deliberately avoids packet-level tricks and mixins
+approximations: the Beta 0.7 build deliberately avoids packet-level tricks and mixins
 so it stays stable and easy to audit. Server anti-cheat will not treat these as
 bypass modules. The 11 `PLANNED` entries (Xray, capes, DiscordRPC, Blink,
 XCarry, packet logger, etc.) remain toggleable and persisted for GUI testing.
 
-## Module catalogue (102)
+## Module catalogue (103)
 
 **Combat (22):** AutoCrystal, LegacyCrystal, AnchorAura, BedAura, Aura (KillAura/Mace),
 Criticals, FeetPlace (Surround), AutoArmor, AutoTotem, Offhand, HoleFill, SelfTrap,
@@ -143,7 +151,7 @@ AspectRatio, Zoom, Trails, Particles.
 MultiTask, NoFall, AntiHunger, AutoEat, Replenish, AutoTool, ChestStealer,
 InventoryCleaner, AutoRespawn, AutoLog, FakePlayer, MiddleClick, AntiAim.
 
-**Misc, Exploits & Client (18):** ClickGUI, HudEditor, Colors, Notifications, Capes,
+**Misc, Exploits & Client (19):** ClickGUI, HudEditor, Colors, Notifications, Capes,
 DiscordRPC, PingSpoof, Timer, Blink, XCarry, PortalGodMode, AntiAFK, Spammer,
 ChatSuffix, VisualRange, SoundEffects, AutoReconnect, PacketLogger.
 

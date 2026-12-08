@@ -3,7 +3,7 @@
   "id": "superz",
   "version": "${version}",
   "name": "SuperZ — Anarchy Client",
-  "description": "SZ · Dragon-Ball themed Fabric anarchy client — Beta 0.6 build.",
+  "description": "SZ · Dragon-Ball themed Fabric anarchy client — Beta 0.7 build.",
   "authors": ["SuperZ"],
   "license": "MIT",
   "environment": "client",

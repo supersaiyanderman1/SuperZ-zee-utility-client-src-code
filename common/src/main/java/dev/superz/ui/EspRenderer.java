@@ -206,7 +206,7 @@ public final class EspRenderer {
             }
             outline(context, x, y, w, h, target.color());
             if (showNames && !target.name().equals("storage") && !target.name().equals("spawner")) {
-                context.drawText(client.textRenderer, target.name(), x, y - 12, 0xFFFFFFFF, false);
+                GuiText.draw(context, client.textRenderer, target.name(), x, y - 12, 0xFFFFFFFF, false);
             }
             if (showTracers && drawn <= (Config.lowEnd ? 8 : 16)) {
                 line(context, width / 2, height - 8, (int) center.x(), (int) center.y(), target.color());

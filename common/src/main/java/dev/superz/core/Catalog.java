@@ -25,6 +25,7 @@ public final class Catalog {
     private static void add(ModuleManager manager, Category category, Module.Status status,
                             String id, String name, String description, Setting... settings) {
         List<Setting> all = new ArrayList<>(List.of(settings));
+        all.add(text("custom_name", "Custom name", "").group("General"));
         all.add(number("test_range", "Range", 16.0, 1.0, 128.0, 1.0).group("TEST OPTIONS").test());
         all.add(number("test_delay", "Delay (ms)", 100.0, 0.0, 1000.0, 10.0).group("TEST OPTIONS").test());
         all.add(toggle("test_silent", "Silent", false).group("TEST OPTIONS").test());
@@ -243,6 +244,10 @@ public final class Catalog {
     }
 
     private static void misc(ModuleManager m) {
+        add(m, MISC, TEST, "hud_text", "HudText", "Custom text lines on the HUD.",
+                text("line_1", "Line 1", ""), text("line_2", "Line 2", ""),
+                text("line_3", "Line 3", ""), toggle("enabled", "Show lines", true),
+                mode("color", "Color", "White", "Orange", "Purple", "Green", "Blue"));
         add(m, MISC, LIVE, "click_gui", "ClickGUI", "Open the SuperZ module menu (Right Shift).");
         add(m, MISC, LIVE, "hud_editor", "HudEditor", "Move and resize HUD widgets.",
                 toggle("grid_snap", "Snap to grid", true));

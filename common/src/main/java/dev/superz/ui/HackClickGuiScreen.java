@@ -23,7 +23,7 @@ public final class HackClickGuiScreen extends Screen {
             Category.COMBAT, Category.PLAYER, Category.MOVEMENT,
             Category.RENDER, Category.WORLD, Category.MISC
     };
-    private static final int HEADER_H = 32;
+    private static final int HEADER_H = 24;
     private static final int[] ACCENTS = {
             0xFFFF5242, 0xFFFFB02E, 0xFF59D6FF, 0xFF80FF74, 0xFFD5A4FF, 0xFFFFFFFF
     };
@@ -34,6 +34,7 @@ public final class HackClickGuiScreen extends Screen {
     private String search = "";
     private boolean searchFocused;
     private boolean themesOpen;
+    private int themeTextEditing;
     private int scroll;
     private int colW;
     private int rowH;
@@ -57,7 +58,7 @@ public final class HackClickGuiScreen extends Screen {
         refresh();
         colW = width / (ORDER.length + 1);
         rowH = Math.max(18, Math.min(28, Config.hackRowHeight));
-        listY = HEADER_H + 38;
+        listY = HEADER_H + 58;
         capacity = Math.max(1, (height - listY - 44) / rowH);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, capacity - 1)));
 
@@ -67,21 +68,20 @@ public final class HackClickGuiScreen extends Screen {
             context.fill(x, 0, x + colW, HEADER_H, accent);
             context.fill(x, HEADER_H, x + colW, HEADER_H + 2, 0xFF1A1F27);
             String title = ORDER[i].title();
-            context.drawText(client.textRenderer, title,
-                    x + (colW - client.textRenderer.getWidth(title)) / 2, 10, 0xFFFFFFFF, false);
-            context.drawText(client.textRenderer, "▼", x + colW - 14, 10, 0xFFFFFFFF, false);
+            GuiText.drawFitted(context, client.textRenderer, title, x + 6, 7, colW - 26, 0xFFFFFFFF);
+            GuiText.draw(context, client.textRenderer, "▼", x + colW - 14, 7, 0xFFFFFFFF, false);
             renderColumn(context, client, i, x, mouseX, mouseY);
         }
 
         int searchX = ORDER.length * colW;
         context.fill(searchX, 0, width, height, withAlpha(Config.hackPanel, Math.max(120, Config.hackOpacity)));
         context.fill(searchX, 0, width, HEADER_H, accent);
-        context.drawText(client.textRenderer, "Search", searchX + (width - searchX - 34) / 2, 10,
-                0xFFFFFFFF, false);
-        context.drawText(client.textRenderer, "▼", width - 14, 10, 0xFFFFFFFF, false);
+        GuiText.drawFitted(context, client.textRenderer, Config.hackHeaderText,
+                searchX + 6, 7, width - searchX - 26, 0xFFFFFFFF);
+        GuiText.draw(context, client.textRenderer, "▼", width - 14, 7, 0xFFFFFFFF, false);
         context.fill(searchX + 8, HEADER_H + 8, width - 8, HEADER_H + 30, 0xFF141A22);
         String label = searchFocused ? "> " + search + "_" : (search.isEmpty() ? "search modules" : search);
-        context.drawText(client.textRenderer, label, searchX + 14, HEADER_H + 15,
+        GuiText.draw(context, client.textRenderer, label, searchX + 14, HEADER_H + 15,
                 searchFocused ? accent : 0xFF8493A3, false);
 
         int footerY = height - 38;
@@ -106,16 +106,14 @@ public final class HackClickGuiScreen extends Screen {
             boolean hover = mouseX >= x && mouseX < x + colW && mouseY >= y && mouseY < y + rowH - 2;
             boolean active = module.enabled();
             if (hover || active) {
-                context.fill(x + 2, y, x + colW - 2, y + rowH - 2, hover ? 0xFF242C36 : 0xFF1C222B);
-                context.fill(x + 2, y, x + 5, y + rowH - 2, active ? Config.hackAccent : 0xFF8B96A3);
+                context.fill(x + 2, y, x + colW - 2, y + rowH - 2, hover ? 0x5527303C : (active ? 0x331A2029 : 0x00000000));
+                context.fill(x + 2, y, x + 4, y + rowH - 2, active ? Config.hackAccent : 0x668B96A3);
             }
-            String name = module.name();
-            while (client.textRenderer.getWidth(name) > colW - 16 && name.length() > 1) {
-                name = name.substring(0, name.length() - 2);
-            }
-            context.drawText(client.textRenderer, name,
-                    x + (colW - client.textRenderer.getWidth(name)) / 2, y + (rowH - 8) / 2,
-                    active ? Config.hackAccent : (hover ? 0xFFFFFFFF : 0xFFE1E6ED), false);
+            String name = module.displayName();
+            int nameW = Math.min(colW - 14, client.textRenderer.getWidth(name));
+            GuiText.drawFitted(context, client.textRenderer, name,
+                    x + (colW - nameW) / 2, y + (rowH - 8) / 2, colW - 14,
+                    active ? Config.hackAccent : (hover ? 0xFFFFFFFF : 0xFFE1E6ED));
         }
     }
 
@@ -133,13 +131,16 @@ public final class HackClickGuiScreen extends Screen {
                 "OPACITY     " + Config.hackOpacity,
                 "ROW HEIGHT  " + Config.hackRowHeight,
                 "CATEGORY FX " + (Config.hackCategoryColors ? "ON" : "OFF"),
+                "FONT        " + Config.fontMode,
+                "HEADER TEXT " + Config.hackHeaderText,
+                "FOOTER TEXT " + Config.hackFooterText,
                 "RESET       defaults"
         };
         for (int i = 0; i < labels.length; i++) {
             int ry = y + 24 + i * 30;
             boolean hover = mouseX >= x + 10 && mouseX <= x + w - 10 && mouseY >= ry && mouseY <= ry + 24;
             context.fill(x + 10, ry, x + w - 10, ry + 24, hover ? 0xFF222B36 : 0xFF141A22);
-            context.drawText(client.textRenderer, labels[i], x + 20, ry + 8, 0xFFE3E9F0, false);
+            GuiText.draw(context, client.textRenderer, labels[i], x + 20, ry + 8, 0xFFE3E9F0, false);
         }
     }
 
@@ -150,7 +151,7 @@ public final class HackClickGuiScreen extends Screen {
             List<Module> result = new ArrayList<>();
             String needle = search.toLowerCase(Locale.ROOT).trim();
             for (Module module : SuperZ.MODULES.in(ORDER[i])) {
-                if (!needle.isEmpty() && !module.name().toLowerCase(Locale.ROOT).contains(needle)
+                if (!needle.isEmpty() && !module.displayName().toLowerCase(Locale.ROOT).contains(needle)
                         && !module.description().toLowerCase(Locale.ROOT).contains(needle)) continue;
                 result.add(module);
             }
@@ -165,11 +166,12 @@ public final class HackClickGuiScreen extends Screen {
         double mx = click.x();
         double my = click.y();
         if (themesOpen) {
+            themeTextEditing = 0;
             int w = Math.min(width - 40, 460);
             int h = Math.min(height - 100, 400);
             int x = (width - w) / 2;
             int y = (height - h) / 2;
-            for (int i = 0; i < 7; i++) {
+            for (int i = 0; i < 10; i++) {
                 int ry = y + 24 + i * 30;
                 if (mx < x + 10 || mx > x + w - 10 || my < ry || my > ry + 24) continue;
                 switch (i) {
@@ -179,13 +181,19 @@ public final class HackClickGuiScreen extends Screen {
                     case 3 -> Config.hackOpacity = Config.hackOpacity >= 255 ? 144 : Math.min(255, Config.hackOpacity + 24);
                     case 4 -> Config.hackRowHeight = Config.hackRowHeight >= 38 ? 18 : Config.hackRowHeight + 4;
                     case 5 -> Config.hackCategoryColors = !Config.hackCategoryColors;
-                    case 6 -> {
+                    case 6 -> GuiText.cycleFont();
+                    case 7 -> themeTextEditing = 1;
+                    case 8 -> themeTextEditing = 2;
+                    case 9 -> {
                         Config.hackAccent = 0xFFFF5242;
                         Config.hackPanel = 0xFF0B0D12;
                         Config.hackOpacity = 226;
-                        Config.hackRowHeight = 26;
+                        Config.hackRowHeight = 22;
                         Config.hackTitle = "SUPERZ HACK";
                         Config.hackCategoryColors = true;
+                        Config.hackHeaderText = "SUPERZ HACK";
+                        Config.hackFooterText = "RIGHT SHIFT TO CLOSE  ·  ESC";
+                        Config.fontMode = "Default";
                     }
                 }
                 Config.save();
@@ -252,6 +260,17 @@ public final class HackClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput input) {
+        if (themeTextEditing != 0 && input.isValidChar()) {
+            String value = input.asString();
+            if (!value.matches("[\\x20-\\x7E]")) return super.charTyped(input);
+            if (themeTextEditing == 1 && Config.hackHeaderText.length() < 40) {
+                Config.hackHeaderText += value;
+            } else if (themeTextEditing == 2 && Config.hackFooterText.length() < 64) {
+                Config.hackFooterText += value;
+            }
+            Config.save();
+            return true;
+        }
         if (!searchFocused || !input.isValidChar()) return super.charTyped(input);
         String value = input.asString();
         if (value.matches("[a-zA-Z0-9 _\\-]") && search.length() < 48) {
@@ -265,6 +284,15 @@ public final class HackClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int key = input.key();
+        if (themeTextEditing != 0 && key == GLFW.GLFW_KEY_BACKSPACE) {
+            if (themeTextEditing == 1 && !Config.hackHeaderText.isEmpty()) {
+                Config.hackHeaderText = Config.hackHeaderText.substring(0, Config.hackHeaderText.length() - 1);
+            } else if (themeTextEditing == 2 && !Config.hackFooterText.isEmpty()) {
+                Config.hackFooterText = Config.hackFooterText.substring(0, Config.hackFooterText.length() - 1);
+            }
+            Config.save();
+            return true;
+        }
         if (searchFocused && key == GLFW.GLFW_KEY_BACKSPACE) {
             if (!search.isEmpty()) search = search.substring(0, search.length() - 1);
             return true;
@@ -291,7 +319,7 @@ public final class HackClickGuiScreen extends Screen {
                                      String label, int accent, double mouseX, double mouseY) {
         boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 24;
         context.fill(x, y, x + w, y + 24, hover ? withAlpha(accent, 80) : 0xFF141A22);
-        context.drawText(client.textRenderer, label, x + 8, y + 8, hover ? accent : 0xFFE3E9F0, false);
+        GuiText.draw(context, client.textRenderer, label, x + 8, y + 8, hover ? accent : 0xFFE3E9F0, false);
     }
 
     private static int indexOf(int[] values, int value) {

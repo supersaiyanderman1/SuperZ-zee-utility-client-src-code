@@ -30,6 +30,12 @@ public final class Module {
 
     public String id() { return id; }
     public String name() { return name; }
+
+    /** Custom name typed by the user in the module settings; falls back to the real name. */
+    public String displayName() {
+        Setting custom = setting("custom_name");
+        return custom == null || custom.text().isBlank() ? name : custom.text();
+    }
     public String description() { return description; }
     public Category category() { return category; }
     public Status status() { return status; }

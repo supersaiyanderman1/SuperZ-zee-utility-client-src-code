@@ -39,7 +39,7 @@ public final class Notifications {
             context.fill(x, y, x + width, y + 20,
                     Config.lowEnd ? 0xFF0C1118 : withAlpha(theme.panel(), 220));
             context.fill(x, y, x + (Config.lowEnd ? 2 : 3), y + 20, toast.color());
-            context.drawText(client.textRenderer, toast.text(), x + 9, y + 6, 0xFFFFFFFF, false);
+            GuiText.draw(context, client.textRenderer, toast.text(), x + 9, y + 6, 0xFFFFFFFF, false);
             y += 24;
         }
     }

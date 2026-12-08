@@ -28,7 +28,7 @@ public final class HudEditorScreen extends Screen {
         context.fill(0, 0, width, height, flat ? 0xFF04080D : 0x7804080D);
         context.fill(14, 14, width - 14, height - 14, flat ? 0xFF0C1118 : 0xAA0B111A);
         context.fill(14, 14, width - 14, 17, theme.primary());
-        context.drawText(client.textRenderer, "HUD EDITOR", 28, 28, theme.primary(), false);
+        GuiText.draw(context, client.textRenderer, "HUD EDITOR", 28, 28, theme.primary(), false);
         context.drawText(client.textRenderer,
                 "Drag the SZ panel to reposition · click INFO/LIST to toggle · +/− changes opacity",
                 28, 44, 0xFFACB7C5, false);
@@ -41,9 +41,9 @@ public final class HudEditorScreen extends Screen {
         context.fill(x, y, x + 180, y + boxH,
                 flat ? 0xFF0C1118 : withAlpha(theme.panel(), Config.opacity));
         context.fill(x, y, x + 180, y + 2, theme.secondary());
-        context.drawText(client.textRenderer, "SZ  SUPERZ", x + 6, y + 5, theme.primary(), false);
+        GuiText.draw(context, client.textRenderer, "SZ  SUPERZ", x + 6, y + 5, theme.primary(), false);
         for (int i = 0; i < count; i++) {
-            context.drawText(client.textRenderer, "+  " + SuperZ.MODULES.enabled().get(i).name(),
+            GuiText.draw(context, client.textRenderer, "+  " + SuperZ.MODULES.enabled().get(i).name(),
                     x + 6, y + 23 + i * 17, 0xFFFFFFFF, false);
         }
 
@@ -62,7 +62,7 @@ public final class HudEditorScreen extends Screen {
                             String label, Theme theme, int mouseX, int mouseY) {
         boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 24;
         context.fill(x, y, x + w, y + 24, hover ? withAlpha(theme.primary(), 66) : 0xAA101923);
-        context.drawText(client.textRenderer, label, x + 7, y + 7, hover ? theme.primary() : 0xFFD5DDE7, false);
+        GuiText.draw(context, client.textRenderer, label, x + 7, y + 7, hover ? theme.primary() : 0xFFD5DDE7, false);
     }
 
     @Override

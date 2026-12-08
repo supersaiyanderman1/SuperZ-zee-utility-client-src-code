@@ -37,7 +37,7 @@ public final class ModuleSettingsScreen extends Screen {
     private record Row(String group, Setting setting, int y, int h) { }
 
     public ModuleSettingsScreen(Module module, Screen parent) {
-        super(Text.literal(module.name()));
+        super(Text.literal(module.displayName()));
         this.module = module;
         this.parent = parent;
     }
@@ -56,10 +56,10 @@ public final class ModuleSettingsScreen extends Screen {
         context.fill(panelX, panelY, panelX + panelW, panelY + 34, accent);
         context.fill(panelX, panelY + panelH - 92, panelX + panelW, panelY + panelH - 1, 0xE510141B);
 
-        context.drawText(client.textRenderer, module.favorite() ? "★" : "☆", panelX + 10, panelY + 10,
+        GuiText.draw(context, client.textRenderer, module.favorite() ? "★" : "☆", panelX + 10, panelY + 10,
                 0xFFFFD54A, false);
-        context.drawText(client.textRenderer, module.name(), panelX + 34, panelY + 10, 0xFFFFFFFF, false);
-        context.drawText(client.textRenderer, "▼", panelX + panelW - 20, panelY + 10, 0xFFFFFFFF, false);
+        GuiText.draw(context, client.textRenderer, module.displayName(), panelX + 34, panelY + 10, 0xFFFFFFFF, false);
+        GuiText.draw(context, client.textRenderer, "▼", panelX + panelW - 20, panelY + 10, 0xFFFFFFFF, false);
 
         listX = panelX + 6;
         listY = panelY + 40;
@@ -90,18 +90,18 @@ public final class ModuleSettingsScreen extends Screen {
         int bindY = panelY + panelH - 86;
         context.fill(listX, bindY, listX + listW, bindY + 26, 0xFF151B24);
         String bindLabel = binding ? "> PRESS A KEY..." : "Bind: " + keyName(module.bind());
-        context.drawText(client.textRenderer, bindLabel, listX + 10, bindY + 8,
+        GuiText.draw(context, client.textRenderer, bindLabel, listX + 10, bindY + 8,
                 binding ? accent : 0xFFE3E9F0, false);
         checkbox(context, listX + 300, bindY + 5, module.toggleOnRelease(), accent);
-        context.drawText(client.textRenderer, "Toggle on bind release", listX + 326, bindY + 8, 0xFFD5DDE7, false);
+        GuiText.draw(context, client.textRenderer, "Toggle on bind release", listX + 326, bindY + 8, 0xFFD5DDE7, false);
         checkbox(context, listX + 522, bindY + 5, module.chatFeedback(), accent);
-        context.drawText(client.textRenderer, "Chat Feedback", listX + 548, bindY + 8, 0xFFD5DDE7, false);
+        GuiText.draw(context, client.textRenderer, "Chat Feedback", listX + 548, bindY + 8, 0xFFD5DDE7, false);
 
         int footerY = panelY + panelH - 46;
         footerButton(context, client, listX, footerY, 100, "BACK", accent, mouseX, mouseY);
         footerButton(context, client, listX + 108, footerY, 100, "SAVE", accent, mouseX, mouseY);
         footerButton(context, client, listX + 216, footerY, 100, "RESET", accent, mouseX, mouseY);
-        context.drawText(client.textRenderer, "CLICK A SLIDER · TYPE IN TEXT FIELDS · ESC TO CLOSE",
+        GuiText.draw(context, client.textRenderer, "CLICK A SLIDER · TYPE IN TEXT FIELDS · ESC TO CLOSE",
                 listX + 330, footerY + 8, 0xFF8493A3, false);
         super.render(context, mouseX, mouseY, delta);
     }
@@ -118,7 +118,7 @@ public final class ModuleSettingsScreen extends Screen {
         int labelW = client.textRenderer.getWidth(group) + 16;
         context.fill(listX, y + 10, cx - labelW / 2, y + 11, 0xFF3A414B);
         context.fill(cx + labelW / 2, y + 10, listX + listW, y + 11, 0xFF3A414B);
-        context.drawText(client.textRenderer, group, cx - client.textRenderer.getWidth(group) / 2, y + 3,
+        GuiText.draw(context, client.textRenderer, group, cx - client.textRenderer.getWidth(group) / 2, y + 3,
                 group.equals("TEST OPTIONS") ? 0xFFFFB02E : accent, false);
     }
 
@@ -128,7 +128,7 @@ public final class ModuleSettingsScreen extends Screen {
         context.fill(listX, y, listX + listW, y + ROW_H - 2, hover ? 0xFF1B222C : 0xFF121820);
         int labelColor = setting.testOnly() ? 0xFF9AA6B3 : 0xFFE7EDF5;
         String label = setting.label() + (setting.testOnly() ? "  (TEST)" : "");
-        context.drawText(client.textRenderer, label, listX + 10, y + 10, labelColor, false);
+        GuiText.draw(context, client.textRenderer, label, listX + 10, y + 10, labelColor, false);
 
         int right = listX + listW - 34;
         switch (setting.type()) {
@@ -138,7 +138,7 @@ public final class ModuleSettingsScreen extends Screen {
                 int boxW = Math.max(42, client.textRenderer.getWidth(value) + 14);
                 int boxX = right - 92;
                 context.fill(boxX, y + 6, boxX + boxW, y + 26, 0xFF222B36);
-                context.drawText(client.textRenderer, value, boxX + 6, y + 11, 0xFFFFFFFF, false);
+                GuiText.draw(context, client.textRenderer, value, boxX + 6, y + 11, 0xFFFFFFFF, false);
                 int trackX = boxX + boxW + 8;
                 int trackW = Math.max(10, right - trackX);
                 context.fill(trackX, y + 14, right, y + 17, 0xFF39434E);
@@ -151,8 +151,8 @@ public final class ModuleSettingsScreen extends Screen {
                 int boxW = Math.max(70, client.textRenderer.getWidth(setting.display()) + 30);
                 int boxX = right - boxW;
                 context.fill(boxX, y + 6, boxX + boxW, y + 26, 0xFF222B36);
-                context.drawText(client.textRenderer, setting.display(), boxX + 7, y + 11, 0xFFFFFFFF, false);
-                context.drawText(client.textRenderer, "▼", boxX + boxW - 16, y + 11, accent, false);
+                GuiText.draw(context, client.textRenderer, setting.display(), boxX + 7, y + 11, 0xFFFFFFFF, false);
+                GuiText.draw(context, client.textRenderer, "▼", boxX + boxW - 16, y + 11, accent, false);
             }
             case TEXT -> {
                 String value = setting.text();
@@ -163,10 +163,10 @@ public final class ModuleSettingsScreen extends Screen {
                 while (client.textRenderer.getWidth(clipped) > 142 && clipped.length() > 1) {
                     clipped = clipped.substring(clipped.length() - 2);
                 }
-                context.drawText(client.textRenderer, clipped, right - 144, y + 11, 0xFFFFFFFF, false);
+                GuiText.draw(context, client.textRenderer, clipped, right - 144, y + 11, 0xFFFFFFFF, false);
             }
         }
-        context.drawText(client.textRenderer, "R", listX + listW - 22, y + 10, 0xFF8493A3, false);
+        GuiText.draw(context, client.textRenderer, "R", listX + listW - 22, y + 10, 0xFF8493A3, false);
     }
 
     private static void checkbox(DrawContext context, int x, int y, boolean checked, int accent) {
@@ -182,7 +182,7 @@ public final class ModuleSettingsScreen extends Screen {
                               String label, int accent, int mouseX, int mouseY) {
         boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 24;
         context.fill(x, y, x + w, y + 24, hover ? withAlpha(accent, 80) : 0xFF1B222C);
-        context.drawText(client.textRenderer, label, x + 10, y + 8, hover ? accent : 0xFFE3E9F0, false);
+        GuiText.draw(context, client.textRenderer, label, x + 10, y + 8, hover ? accent : 0xFFE3E9F0, false);
     }
 
     private int rowY(int index) {
@@ -275,13 +275,13 @@ public final class ModuleSettingsScreen extends Screen {
         }
         if (inside(mx, my, listX + 108, footerY, 100, 24)) {
             Config.save();
-            SuperZ.NOTIFICATIONS.add(module.name() + " saved", Config.theme.primary());
+            SuperZ.NOTIFICATIONS.add(module.displayName() + " saved", Config.theme.primary());
             return true;
         }
         if (inside(mx, my, listX + 216, footerY, 100, 24)) {
             for (Setting setting : module.settings()) setting.reset();
             Config.save();
-            SuperZ.NOTIFICATIONS.add(module.name() + " reset", Config.theme.primary());
+            SuperZ.NOTIFICATIONS.add(module.displayName() + " reset", Config.theme.primary());
             return true;
         }
         textEditing = null;
@@ -309,7 +309,7 @@ public final class ModuleSettingsScreen extends Screen {
             if (key != GLFW.GLFW_KEY_ESCAPE) {
                 module.setBind(key);
                 Config.save();
-                SuperZ.NOTIFICATIONS.add(module.name() + " bound to " + keyName(key), Config.theme.primary());
+                SuperZ.NOTIFICATIONS.add(module.displayName() + " bound to " + keyName(key), Config.theme.primary());
             }
             return true;
         }
