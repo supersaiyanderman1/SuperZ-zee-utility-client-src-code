@@ -1,16 +1,40 @@
-# SuperZ — Beta 0.5 build
+# SuperZ — Beta 0.6 build
 
 **SZ · Dragon Ball themed anarchy client for Minecraft Fabric.**
 
-Fresh, standalone client: no third-party client code, no copied modules. 100 registered modules,
+Fresh, standalone client: no third-party client code, no copied modules. 102 registered modules,
 a Dragon Ball theme system, ClickGUI, HUD/arraylist, HUD editor, notifications and
-JSON config. Module behaviour is rolled out gradually; this build marks each entry
-`LIVE`, `TEST` or `PLANNED` in the GUI and HUD.
+JSON config. Module behaviour is rolled out gradually; `LIVE`, `TEST` and
+`PLANNED` statuses are tracked internally and in the catalogue.
+
+## What's new in Beta 0.6
+
+- **Hack GUI rebuilt:** a Meteor/Mio-style column layout (Combat · Player · Movement ·
+  Render · World · Misc · Search) with dense module lists, hover highlights and a
+  search column. Right-click a module for its full settings.
+- **World category added** for world-related modules; new **StorageESP** and
+  **BlockESP** (custom block name, colour and 2D/3D rendering).
+- **ESP now renders entities only**; containers are handled by StorageESP.
+- **Settings panel rebuilt:** grouped sliders with numeric fields, checkboxes,
+  dropdowns, text fields, per-setting reset, favourites and a full Bind section with
+  "toggle on bind release" and chat feedback. Status tags and inline -/+ controls
+  were removed from all module lists.
+- **Module bindings work** for every module.
+- **ElytraFly:** the settings from the reference screenshot (Vanilla mode, Auto Take
+  Off, Fall/Horizontal/Vertical speeds, Acceleration, Stop In Water, No Unloaded
+  Chunks, Auto Hover, No Crash, Insta Drop, Inventory and Autopilot sections). No
+  input locks you in mid-air; WASD/space/shift move you.
+- **Fixes:** Freecam is now spectator-style (camera detaches, player stays put),
+  AutoTotem no longer loops in creative, AutoCrystal places crystals, SelfTrap
+  surrounds you with obsidian, BoatFly, Offhand, AutoTool, FastPlace (including an
+  Interactive-blocks section), procedural Capes and a configurable ChatSuffix.
+- Many extra **TEST OPTIONS** were added to module settings; they are placeholders
+  with no behaviour until per-module settings are specified.
 
 ## Releases
 
 Prebuilt jars are on the [releases page](https://github.com/supersaiyanderman1/SuperZ-zee-utility-client-src-code/releases),
-including `test-1.0` (the Beta 0.5 build for Minecraft 1.21.11).
+including `test-2.0` (the Beta 0.6 build for Minecraft 1.21.11).
 
 ## Build / install
 
@@ -21,7 +45,7 @@ and an internet connection on first build.
 ./gradlew clean build                 # Minecraft 1.21.11
 ```
 
-Output: `build/libs/SuperZ-0.5.0+mc1.21.11.jar`
+Output: `build/libs/SuperZ-0.6.0+mc1.21.11.jar`
 Copy it into your Fabric `mods/` folder (Fabric Loader 0.18.2+).
 
 Other version targets are configured in `versions/` and documented in `lib/README.md`:
@@ -74,9 +98,9 @@ palette and your previous Dragon Ball theme is restored when you switch it off.
   re-sorted only when a module toggles.
 - `Runtime.tick` uses the manager's cached enabled list rather than scanning all 100 modules.
 
-## What actually works in Beta 0.5
+## What actually works in Beta 0.6
 
-**89 of 100 modules are active**; 11 remain `PLANNED` because they need packet-level
+**93 of 102 modules are active**; 9 remain `PLANNED` because they need packet-level
 mixins or external libraries (Xray, chams-style world rendering, capes, DiscordRPC,
 PingSpoof, Blink, XCarry, ChatSuffix, AutoReconnect, PacketLogger, AspectRatio).
 
@@ -93,12 +117,12 @@ PingSpoof, Blink, XCarry, ChatSuffix, AutoReconnect, PacketLogger, AspectRatio).
 - **Misc (7/18):** ClickGUI, HUD editor, colors, notifications, anti-AFK, spammer, timer.
 
 `TEST` modules (e.g. phase/clip, freecam, packet fly, anti-aim) are simplified
-approximations: the Beta 0.5 build deliberately avoids packet-level tricks and mixins
+approximations: the Beta 0.6 build deliberately avoids packet-level tricks and mixins
 so it stays stable and easy to audit. Server anti-cheat will not treat these as
 bypass modules. The 11 `PLANNED` entries (Xray, capes, DiscordRPC, Blink,
 XCarry, packet logger, etc.) remain toggleable and persisted for GUI testing.
 
-## Module catalogue (100)
+## Module catalogue (102)
 
 **Combat (22):** AutoCrystal, LegacyCrystal, AnchorAura, BedAura, Aura (KillAura/Mace),
 Criticals, FeetPlace (Surround), AutoArmor, AutoTotem, Offhand, HoleFill, SelfTrap,
@@ -108,12 +132,14 @@ AutoTrap, AutoWeb, Burrow, PistonCrystal, BowSpam, AutoEXP, Quiver, Trigger, Rea
 NoSlow, Sprint, Jesus, ElytraFly, PacketFly, Phase, Clip, Scaffold, SafeWalk, LongJump,
 HighJump, FastFall, InventoryMove, AntiLevitation.
 
-**Render & Visuals (23):** ESP (players/storage/spawners), NameTags, HoleESP, Tracers,
+**World (11):** Scaffold, AutoMine, FastBreak, HoleESP, Search, Ambience, StorageESP, BlockESP, VisualRange, NoRender, Xray.
+
+**Render & Visuals (21):** ESP (players/storage/spawners), NameTags, HoleESP, Tracers,
 Chams, Fullbright, NoRender, Freecam, FreeLook, ViewModel, HandAnimations, BlockHighlight,
 BreakESP (CityESP), CrystalChams, PopChams, Trajectories, Search, Xray, Ambience,
 AspectRatio, Zoom, Trails, Particles.
 
-**Player & Building (16):** AutoMine (SpeedMine/PacketMine), FastPlace, FastBreak,
+**Player & Building (14):** AutoMine (SpeedMine/PacketMine), FastPlace, FastBreak,
 MultiTask, NoFall, AntiHunger, AutoEat, Replenish, AutoTool, ChestStealer,
 InventoryCleaner, AutoRespawn, AutoLog, FakePlayer, MiddleClick, AntiAim.
 

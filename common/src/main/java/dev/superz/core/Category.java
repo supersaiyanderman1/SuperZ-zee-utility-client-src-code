@@ -1,9 +1,10 @@
 package dev.superz.core;
 
-/** The five module groups used by the SuperZ ClickGUI. */
+/** The module groups used by the SuperZ ClickGUI. */
 public enum Category {
     COMBAT("Combat", 0xFFFF5242),
     MOVEMENT("Movement", 0xFF59D6FF),
+    WORLD("World", 0xFFB0FF5A),
     RENDER("Render & Visuals", 0xFFD5A4FF),
     PLAYER("Player & Building", 0xFF80FF74),
     MISC("Misc & Exploits", 0xFFFFB02E);

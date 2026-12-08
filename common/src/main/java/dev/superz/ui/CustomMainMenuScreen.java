@@ -17,7 +17,7 @@ public class CustomMainMenuScreen extends Screen {
 
     private static final String TITLE = "SUPERZ";
     private static final String SUBTITLE = "ANARCHY CLIENT";
-    private static final String VERSION = "SUPERZ 0.5.0-BETA";
+    private static final String VERSION = "SUPERZ 0.6.0-BETA";
 
     private static final int TITLE_COLOR = 0xFFFFFFFF;
     private static final int TITLE_GLOW_COLOR = 0xFFFF6A00;

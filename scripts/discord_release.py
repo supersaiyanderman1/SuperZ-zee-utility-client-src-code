@@ -89,7 +89,8 @@ def main():
         return
 
     if not WEBHOOK:
-        sys.exit("DISCORD_WEBHOOK_URL is not set. Add it as a GitHub repository secret.")
+        print("DISCORD_WEBHOOK_URL is not configured; skipping Discord post.")
+        return
 
     request = urllib.request.Request(
         WEBHOOK,

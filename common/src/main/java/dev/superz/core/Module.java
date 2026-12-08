@@ -15,6 +15,9 @@ public final class Module {
     private final List<Setting> settings = new ArrayList<>();
     private boolean enabled;
     private int bind = -1;
+    private boolean toggleOnRelease;
+    private boolean chatFeedback = true;
+    private boolean favorite;
 
     public Module(String id, String name, String description, Category category, Status status, Setting... settings) {
         this.id = id;
@@ -33,6 +36,13 @@ public final class Module {
     public List<Setting> settings() { return settings; }
     public boolean enabled() { return enabled; }
     public int bind() { return bind; }
+    public boolean toggleOnRelease() { return toggleOnRelease; }
+    public boolean chatFeedback() { return chatFeedback; }
+    public boolean favorite() { return favorite; }
+
+    public void setToggleOnRelease(boolean value) { toggleOnRelease = value; }
+    public void setChatFeedback(boolean value) { chatFeedback = value; }
+    public void setFavorite(boolean value) { favorite = value; }
 
     public void setBind(int key) { bind = key; }
 
@@ -63,6 +73,11 @@ public final class Module {
     public boolean flag(String settingId, boolean fallback) {
         Setting setting = setting(settingId);
         return setting == null ? fallback : setting.flag();
+    }
+
+    public String text(String settingId, String fallback) {
+        Setting setting = setting(settingId);
+        return setting == null ? fallback : setting.text();
     }
 
     public String mode(String settingId, String fallback) {

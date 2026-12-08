@@ -148,25 +148,11 @@ public final class ClickGuiScreen extends Screen {
                 context.drawText(client.textRenderer, module.name(), contentX + 36, y + 6,
                         module.enabled() ? theme.primary() : 0xFFE3E9F0, false);
                 context.drawText(client.textRenderer, module.description(), contentX + 36, y + 22, 0xFF91A0B0, false);
-                String status = switch (module.status()) {
-                    case LIVE -> "LIVE";
-                    case TEST -> "TEST";
-                    case PLANNED -> "PLANNED";
-                };
-                context.drawText(client.textRenderer, status, contentX + contentW - 56, y + 7,
-                        module.status() == Module.Status.LIVE ? 0xFF80FF74 :
-                                module.status() == Module.Status.TEST ? 0xFFFFB02E : 0xFF82909F, false);
                 if (!module.settings().isEmpty()) {
                     Setting setting = module.settings().get(0);
                     int cx = contentX + contentW - 130;
                     context.drawText(client.textRenderer, setting.label(), cx, y + 21, 0xFF8492A1, false);
-                    if (!flat) {
-                        context.fill(cx + 70, y + 20, cx + 88, y + 36, 0xFF202B37);
-                        context.fill(cx + 108, y + 20, cx + 126, y + 36, 0xFF202B37);
-                    }
-                    context.drawText(client.textRenderer, "-", cx + 76, y + 24, theme.primary(), false);
-                    context.drawText(client.textRenderer, "+", cx + 114, y + 24, theme.primary(), false);
-                    context.drawText(client.textRenderer, setting.display(), cx + 90, y + 24, 0xFFE7EDF5, false);
+                    context.drawText(client.textRenderer, setting.display(), cx + 76, y + 21, 0xFFE7EDF5, false);
                 }
             }
             if (modules.size() > capacity) {
@@ -449,15 +435,7 @@ public final class ClickGuiScreen extends Screen {
                 client.setScreen(new ModuleSettingsScreen(module, this));
                 return true;
             }
-            if (!module.settings().isEmpty()) {
-                Setting setting = module.settings().get(0);
-                int cx = contentX + contentW - 130;
-                if (inside(mx, my, cx + 70, y + 20, 18, 16)) setting.adjust(-1);
-                else if (inside(mx, my, cx + 108, y + 20, 18, 16)) setting.adjust(1);
-                else module.toggle();
-            } else {
-                module.toggle();
-            }
+            module.toggle();
             Config.save();
             return true;
         }

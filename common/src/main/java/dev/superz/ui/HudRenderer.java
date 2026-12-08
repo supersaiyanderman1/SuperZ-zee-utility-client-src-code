@@ -23,6 +23,7 @@ public final class HudRenderer {
         if (Config.showInfo && client.player != null) drawInfo(context, client, theme);
         if (Config.arraylist) drawArrayList(context, client, theme);
         if (isEspActive()) EspRenderer.render(context);
+        CapeRenderer.render(context);
         if (enabled("block_highlight") || enabled("break_esp")) EspRenderer.renderBlockHighlight(context);
         if (enabled("trajectories")) EffectRenderer.renderTrajectory(context);
         EffectRenderer.render(context);
@@ -79,13 +80,8 @@ public final class HudRenderer {
 
         int row = 0;
         for (Module module : enabled) {
-            String marker = switch (module.status()) {
-                case LIVE -> "+";
-                case TEST -> "~";
-                case PLANNED -> ".";
-            };
-            String label = marker + " " + module.name();
-            int color = module.status() == Module.Status.PLANNED ? 0xFFB0BBC8 : 0xFFFFFFFF;
+            String label = module.name();
+            int color = 0xFFFFFFFF;
             if (!Config.lowEnd) {
                 int rowWidth = client.textRenderer.getWidth(label) + 18;
                 context.fill(x, y, x + rowWidth, y + 15, withAlpha(theme.panel(), Config.opacity - 24));
@@ -112,6 +108,7 @@ public final class HudRenderer {
         return switch (category) {
             case COMBAT -> 0xFFFF5242;
             case MOVEMENT -> theme.primary();
+            case WORLD -> 0xFFB0FF5A;
             case RENDER -> 0xFFD5A4FF;
             case PLAYER -> 0xFF80FF74;
             case MISC -> 0xFFFFB02E;

@@ -14,6 +14,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -23,6 +24,9 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Behaviour for the rest of the 0.1 catalogue. Everything is applied from the
@@ -39,6 +43,12 @@ public final class FeatureRuntime {
     private static int trapDone;
     private static int originalViewDistance = -1;
     private static boolean fakeSpawned;
+    private static Vec3d elytraAnchor;
+    private static Entity freecamPhantom;
+    private static Entity originalCamera;
+    private static Vec3d freecamPos;
+    private static Vec3d freecamOrigin;
+    private static int trapIndex;
 
     private FeatureRuntime() { }
 
@@ -62,17 +72,27 @@ public final class FeatureRuntime {
             }
             case "auto_crystal", "legacy_crystal", "anchor_aura", "bed_aura" -> {
                 if (now - lastAttack < 420) break;
-                Entity crystal = null;
-                double best = module.number("range", 6.0);
-                for (Entity entity : client.world.getEntities()) {
-                    if (!(entity instanceof EndCrystalEntity)) continue;
-                    double d = distance(player, entity);
-                    if (d < best) { best = d; crystal = entity; }
-                }
+                Entity crystal = nearestCrystal(client, player, module.number("range", 6.0));
                 if (crystal != null) {
                     lastAttack = now;
                     client.interactionManager.attackEntity(player, crystal);
+                    break;
                 }
+                if (!module.id().equals("auto_crystal")) break;
+                if (now - lastUse < module.number("place_delay", 120)) break;
+                Entity target = nearestPlayer(client, player, module.number("target_range", 6.0));
+                if (target == null) break;
+                int slot = findHotbarItem(player, Items.END_CRYSTAL);
+                if (slot < 0) break;
+                BlockPos base = new BlockPos((int) target.getX(), (int) target.getY() - 1, (int) target.getZ());
+                if (client.world.getBlockState(base).isAir()) break;
+                BlockPos above = base.up();
+                if (!client.world.getBlockState(above).isAir()) break;
+                player.getInventory().setSelectedSlot(slot);
+                Vec3d hit = new Vec3d(above.getX() + 0.5, above.getY() + 0.5, above.getZ() + 0.5);
+                client.interactionManager.interactBlock(player, Hand.MAIN_HAND,
+                        new BlockHitResult(hit, Direction.UP, base, false));
+                lastUse = now;
             }
             case "criticals" -> {
                 if (client.options.attackKey.isPressed() && client.crosshairTarget instanceof EntityHitResult hit
@@ -107,10 +127,19 @@ public final class FeatureRuntime {
             }
             case "auto_armor" -> equipArmor(client, player);
             case "auto_totem", "offhand" -> {
-                String wanted = module.id().equals("auto_totem") ? "totem" : module.mode("item", "Totem").toLowerCase();
+                // In creative the server keeps refilling the offhand, which caused a swap loop.
+                if (player.isCreative()) break;
+                net.minecraft.item.Item wanted = module.id().equals("auto_totem")
+                        ? Items.TOTEM_OF_UNDYING
+                        : switch (module.mode("item", "Totem")) {
+                            case "Shield" -> Items.SHIELD;
+                            case "Crystal" -> Items.END_CRYSTAL;
+                            case "Gapple" -> Items.ENCHANTED_GOLDEN_APPLE;
+                            default -> Items.TOTEM_OF_UNDYING;
+                        };
                 ItemStack offhand = player.getInventory().getStack(9);
-                if (offhand.getName().getString().toLowerCase().contains(wanted)) break;
-                int source = findInventory(player, wanted);
+                if (!offhand.isEmpty() && offhand.getItem() == wanted) break;
+                int source = findInventoryItem(player, wanted);
                 if (source < 0) break;
                 client.interactionManager.clickSlot(player.currentScreenHandler.syncId,
                         toContainerSlot(source), 0, SlotActionType.PICKUP, player);
@@ -135,13 +164,35 @@ public final class FeatureRuntime {
                 }
             }
             case "self_trap" -> {
-                if (trapDone == 1) break;
+                if (now - lastUse < 90) break;
+                int radius = (int) module.number("radius", 2.0);
+                int height = (int) module.number("height", 2.0);
+                List<BlockPos> spots = new ArrayList<>();
                 BlockPos base = new BlockPos((int) player.getX(), (int) player.getY(), (int) player.getZ());
-                for (BlockPos pos : new BlockPos[]{
-                        base.north(), base.south(), base.east(), base.west(), base.up()}) {
-                    placeBlock(client, pos, "obsidian");
+                int min = -radius, max = radius;
+                for (int y = 0; y < height; y++) {
+                    for (int dx = min; dx <= max; dx++) {
+                        for (int dz = min; dz <= max; dz++) {
+                            if (dx != min && dx != max && dz != min && dz != max) continue;
+                            spots.add(base.add(dx, y, dz));
+                        }
+                    }
                 }
-                trapDone = 1;
+                if (module.flag("floor", false)) spots.add(base.down());
+                if (module.flag("roof", true)) {
+                    for (int dx = min; dx <= max; dx++) {
+                        for (int dz = min; dz <= max; dz++) spots.add(base.add(dx, height, dz));
+                    }
+                }
+                if (spots.isEmpty()) break;
+                for (int attempt = 0; attempt < spots.size(); attempt++) {
+                    BlockPos pos = spots.get((trapIndex + attempt) % spots.size());
+                    if (placeBlock(client, pos, module.mode("block", "Obsidian"))) {
+                        trapIndex = (trapIndex + attempt + 1) % spots.size();
+                        lastUse = now;
+                        break;
+                    }
+                }
             }
             case "auto_trap" -> {
                 if (now - lastUse < 1200) break;
@@ -198,8 +249,22 @@ public final class FeatureRuntime {
                 }
             }
             case "boat_fly" -> {
-                if (player.getVehicle() == null || !client.options.jumpKey.isPressed()) break;
-                player.addVelocity(0, 0.05 * module.number("speed", 1.5), 0);
+                Entity vehicle = player.getVehicle();
+                if (vehicle == null) break;
+                double speed = 0.06 * module.number("speed", 1.5);
+                Vec3d look = player.getRotationVec(1.0f);
+                Vec3d side = look.crossProduct(new Vec3d(0, 1, 0));
+                double forward = (client.options.forwardKey.isPressed() ? 1 : 0)
+                        - (client.options.backKey.isPressed() ? 1 : 0);
+                double strafe = (client.options.rightKey.isPressed() ? 1 : 0)
+                        - (client.options.leftKey.isPressed() ? 1 : 0);
+                Vec3d move = new Vec3d(look.x * forward + side.x * strafe, 0,
+                        look.z * forward + side.z * strafe);
+                if (move.lengthSquared() > 0) move = move.normalize().multiply(speed);
+                double lift = (client.options.jumpKey.isPressed() ? speed : 0)
+                        - (client.options.sneakKey.isPressed() ? speed : 0);
+                vehicle.setVelocity(vehicle.getVelocity().multiply(0.94));
+                vehicle.addVelocity(move.x, lift, move.z);
             }
             case "strafe" -> {
                 double s = module.number("speed", 1.0);
@@ -237,10 +302,35 @@ public final class FeatureRuntime {
                 if (player.getY() < 0.4 + Math.floor(player.getY())) player.addVelocity(0, 0.05, 0);
             }
             case "elytra_fly" -> {
+                if (module.flag("auto_take_off", false) && !player.isGliding()
+                        && !player.isOnGround() && client.options.jumpKey.isPressed()) {
+                    player.startGliding();
+                }
                 if (!player.isGliding()) break;
+                if (elytraAnchor == null) elytraAnchor = new Vec3d(player.getX(), player.getY(), player.getZ());
+                double hs = module.number("horizontal_speed", 1.941) * 0.02;
+                double vs = module.number("vertical_speed", 1.42) * 0.02;
                 Vec3d look = player.getRotationVec(1.0f);
-                double s = 0.02 * module.number("speed", 1.5);
-                player.addVelocity(look.x * s, look.y * s * 0.5, look.z * s);
+                Vec3d side = look.crossProduct(new Vec3d(0, 1, 0));
+                double forward = (client.options.forwardKey.isPressed() ? 1 : 0)
+                        - (client.options.backKey.isPressed() ? 1 : 0);
+                double strafe = (client.options.rightKey.isPressed() ? 1 : 0)
+                        - (client.options.leftKey.isPressed() ? 1 : 0);
+                Vec3d move = new Vec3d(look.x * forward + side.x * strafe, 0,
+                        look.z * forward + side.z * strafe);
+                if (move.lengthSquared() > 0) move = move.normalize().multiply(hs);
+                double lift = (client.options.jumpKey.isPressed() ? vs : 0)
+                        - (client.options.sneakKey.isPressed() ? vs : 0);
+                if (move.lengthSquared() == 0 && lift == 0 && module.flag("auto_hover", true)) {
+                    player.setVelocity(0, 0, 0);
+                    player.setPosition(elytraAnchor);
+                } else {
+                    player.addVelocity(move.x, lift, move.z);
+                    elytraAnchor = new Vec3d(player.getX(), player.getY(), player.getZ());
+                }
+                if (player.isTouchingWater() && module.flag("stop_in_water", true)) {
+                    player.setVelocity(0, 0, 0);
+                }
             }
             case "phase", "clip" -> player.noClip = true;
             case "scaffold" -> {
@@ -291,7 +381,14 @@ public final class FeatureRuntime {
             }
             case "fast_place" -> {
                 if (!(client.crosshairTarget instanceof BlockHitResult hit)
-                        || !client.options.useKey.isPressed() || now - lastUse < 100) break;
+                        || !client.options.useKey.isPressed()) break;
+                String blocks = module.mode("blocks", "All");
+                var state = client.world.getBlockState(hit.getBlockPos());
+                boolean interactable = isInteractable(state.getBlock());
+                if (blocks.equals("Non-interactive") && interactable) break;
+                if (blocks.equals("Interactive") && !interactable && !module.flag("interactive", true)) break;
+                long delay = (long) module.number("delay", 0.0) * 50L;
+                if (now - lastUse < Math.max(40, delay)) break;
                 lastUse = now;
                 client.interactionManager.interactBlock(player, Hand.MAIN_HAND, hit);
             }
@@ -325,10 +422,20 @@ public final class FeatureRuntime {
                 if (!(client.crosshairTarget instanceof BlockHitResult hit)) break;
                 String block = client.world.getBlockState(hit.getBlockPos()).getBlock()
                         .getName().getString().toLowerCase();
-                String tool = block.contains("dirt") || block.contains("sand") || block.contains("gravel")
-                        ? "shovel" : (block.contains("log") || block.contains("wood") ? "axe" : "pickaxe");
+                String tool;
+                if (module.flag("shears", true) && (block.contains("leaves") || block.contains("wool")
+                        || block.contains("grass") || block.contains("vine"))) tool = "shears";
+                else if (block.contains("dirt") || block.contains("sand") || block.contains("gravel")
+                        || block.contains("clay") || block.contains("snow")) tool = "shovel";
+                else if (block.contains("log") || block.contains("wood") || block.contains("plank")
+                        || block.contains("stem")) tool = "axe";
+                else if (block.contains("wheat") || block.contains("crop") || block.contains("carrot")
+                        || block.contains("potato")) tool = "hoe";
+                else tool = "pickaxe";
                 int slot = findHotbar(player, tool);
-                if (slot >= 0) player.getInventory().setSelectedSlot(slot);
+                if (slot >= 0 && slot != player.getInventory().getSelectedSlot()) {
+                    player.getInventory().setSelectedSlot(slot);
+                }
             }
             case "chest_stealer" -> {
                 if (!(client.currentScreen instanceof HandledScreen)
@@ -384,7 +491,41 @@ public final class FeatureRuntime {
             }
             case "timer" -> setField(client.getRenderTickCounter(), "tickTime",
                     (1000.0f / 60.0f) / (float) module.number("speed", 1.0));
-            case "freecam", "free_look" -> {
+            case "freecam" -> {
+                if (freecamPhantom == null) {
+                    originalCamera = client.getCameraEntity();
+                    freecamOrigin = new Vec3d(player.getX(), player.getY(), player.getZ());
+                    freecamPos = new Vec3d(player.getX(), player.getY() + 1.6, player.getZ());
+                    freecamPhantom = EntityType.MARKER.create(client.world, SpawnReason.NATURAL);
+                    if (freecamPhantom == null) break;
+                    freecamPhantom.setPosition(freecamPos);
+                    freecamPhantom.setInvisible(true);
+                    freecamPhantom.setNoGravity(true);
+                    client.setCameraEntity(freecamPhantom);
+                }
+                double speed = 0.6 * module.number("speed", 1.0);
+                Vec3d look = player.getRotationVec(1.0f);
+                Vec3d side = look.crossProduct(new Vec3d(0, 1, 0));
+                double forward = (client.options.forwardKey.isPressed() ? 1 : 0)
+                        - (client.options.backKey.isPressed() ? 1 : 0);
+                double strafe = (client.options.rightKey.isPressed() ? 1 : 0)
+                        - (client.options.leftKey.isPressed() ? 1 : 0);
+                Vec3d move = new Vec3d(look.x * forward + side.x * strafe, 0,
+                        look.z * forward + side.z * strafe);
+                if (move.lengthSquared() > 0) move = move.normalize().multiply(speed);
+                double lift = (client.options.jumpKey.isPressed() ? speed : 0)
+                        - (client.options.sneakKey.isPressed() ? speed : 0);
+                freecamPos = freecamPos.add(move.x, lift, move.z);
+                double range = module.number("range", client.options.getViewDistance().getValue() * 16.0);
+                Vec3d offset = freecamPos.subtract(freecamOrigin);
+                if (offset.length() > range) freecamPos = freecamOrigin.add(offset.normalize().multiply(range));
+                freecamPhantom.setPosition(freecamPos);
+                freecamPhantom.setYaw(player.getYaw());
+                freecamPhantom.setPitch(player.getPitch());
+                player.setPosition(freecamOrigin);
+                player.setVelocity(Vec3d.ZERO);
+            }
+            case "free_look" -> {
                 if (!camOverride) {
                     Vec3d look = player.getRotationVec(1.0f);
                     client.gameRenderer.setCameraOverride(
@@ -428,8 +569,10 @@ public final class FeatureRuntime {
     /** Resets per-toggle state when a module is switched on. */
     public static void enable(MinecraftClient client, Module module) {
         switch (module.id()) {
-            case "self_trap", "burrow" -> trapDone = 0;
-            case "freecam", "free_look" -> camOverride = false;
+            case "self_trap", "burrow" -> { trapDone = 0; trapIndex = 0; }
+            case "elytra_fly" -> elytraAnchor = null;
+            case "freecam" -> { /* camera entity is created on the next apply tick */ }
+            case "free_look" -> camOverride = false;
             case "fake_player" -> fakeSpawned = false;
             default -> { }
         }
@@ -453,7 +596,17 @@ public final class FeatureRuntime {
                     originalStepHeight = -1;
                 }
             }
-            case "freecam", "free_look" -> {
+            case "freecam" -> {
+                if (freecamPhantom != null) {
+                    client.setCameraEntity(originalCamera);
+                    freecamPhantom = null;
+                    originalCamera = null;
+                }
+                if (freecamOrigin != null && client.player != null) client.player.setPosition(freecamOrigin);
+                if (client.player != null) client.player.setVelocity(Vec3d.ZERO);
+                camOverride = false;
+            }
+            case "free_look" -> {
                 client.gameRenderer.setCameraOverride(null);
                 camOverride = false;
             }
@@ -516,6 +669,32 @@ public final class FeatureRuntime {
             if (!stack.isEmpty() && stack.getName().getString().toLowerCase().contains(name)) return i;
         }
         return -1;
+    }
+
+    private static int findHotbarItem(PlayerEntity player, net.minecraft.item.Item item) {
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (!stack.isEmpty() && stack.getItem() == item) return i;
+        }
+        return -1;
+    }
+
+    private static int findInventoryItem(PlayerEntity player, net.minecraft.item.Item item) {
+        for (int i = 9; i < 36; i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (!stack.isEmpty() && stack.getItem() == item) return i;
+        }
+        return -1;
+    }
+
+    private static boolean isInteractable(net.minecraft.block.Block block) {
+        String name = block.getName().getString().toLowerCase(java.util.Locale.ROOT);
+        return name.contains("chest") || name.contains("barrel") || name.contains("door")
+                || name.contains("trapdoor") || name.contains("furnace") || name.contains("button")
+                || name.contains("lever") || name.contains("hopper") || name.contains("shulker")
+                || name.contains("anvil") || name.contains("crafting") || name.contains("enchanting")
+                || name.contains("repeater") || name.contains("comparator") || name.contains("note block")
+                || name.contains("jukebox") || name.contains("bed") || name.contains("sign");
     }
 
     private static int findInventory(PlayerEntity player, String name) {

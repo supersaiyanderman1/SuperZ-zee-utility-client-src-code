@@ -24,7 +24,9 @@ import java.util.List;
  * fill, tracers and name tags. Targets are snapshotted at 4 Hz, not every frame.
  */
 public final class EspRenderer {
-    private record Target(String name, Box box, int color) { }
+    private record Target(String name, Box box, int color, boolean flat) {
+        Target(String name, Box box, int color) { this(name, box, color, false); }
+    }
     private record Point(float x, float y) { }
 
     private static final int MAX_TARGETS = 64;
@@ -39,10 +41,9 @@ public final class EspRenderer {
             return;
         }
         Module esp = SuperZ.MODULES.find("esp");
-        boolean players = esp == null || !esp.enabled() || esp.flag("players", true);
-        boolean storage = esp == null || !esp.enabled() || esp.flag("storage", true);
-        boolean spawners = esp == null || !esp.enabled() || esp.flag("spawners", true);
-        double range = esp == null ? 64.0 : esp.number("range", 64.0);
+        boolean espOn = esp != null && esp.enabled();
+        boolean players = espOn && esp.flag("players", true);
+        double range = espOn ? esp.number("range", 64.0) : 64.0;
         Vec3d eye = new Vec3d(client.player.getX(), client.player.getY(), client.player.getZ());
         List<Target> next = new ArrayList<>();
 
@@ -69,16 +70,44 @@ public final class EspRenderer {
             }
         }
 
-        for (BlockEntity blockEntity : client.world.getBlockEntities()) {
-            if (next.size() >= MAX_TARGETS) break;
-            if (blockEntity.getPos().getSquaredDistance(eye) > range * range) continue;
-            String name = blockEntity.getClass().getSimpleName();
-            Box box = new Box(blockEntity.getPos());
-            if (name.contains("Chest") || name.contains("Barrel") || name.contains("Hopper")
-                    || name.contains("Dispenser") || name.contains("Shulker")) {
-                if (storage) next.add(new Target("storage", box, 0xFFFFB02E));
-            } else if (name.contains("Spawner")) {
-                if (spawners) next.add(new Target("spawner", box, 0xFF80FF74));
+        Module storageEsp = SuperZ.MODULES.find("storage_esp");
+        if (storageEsp != null && storageEsp.enabled()) {
+            int color = colorFor(storageEsp.mode("color", "Orange"));
+            boolean flat = storageEsp.mode("dimension", "3D").equals("2D");
+            double storageRange = Math.min(256.0, storageEsp.number("range", 64.0));
+            for (BlockEntity blockEntity : client.world.getBlockEntities()) {
+                if (next.size() >= MAX_TARGETS) break;
+                if (blockEntity.getPos().getSquaredDistance(eye) > storageRange * storageRange) continue;
+                String name = blockEntity.getClass().getSimpleName();
+                boolean include = (name.contains("Chest") && storageEsp.flag("chests", true))
+                        || (name.contains("Barrel") && storageEsp.flag("barrels", true))
+                        || (name.contains("Shulker") && storageEsp.flag("shulkers", true))
+                        || (name.contains("Hopper") && storageEsp.flag("hoppers", true))
+                        || (name.contains("Dispenser") && storageEsp.flag("dispensers", true));
+                if (include) next.add(new Target("storage", new Box(blockEntity.getPos()), color, flat));
+            }
+        }
+
+        Module blockEsp = SuperZ.MODULES.find("block_esp");
+        if (blockEsp != null && blockEsp.enabled()) {
+            String wanted = blockEsp.text("block", "").trim().replace(" ", "").toLowerCase();
+            int color = colorFor(blockEsp.mode("color", "Purple"));
+            boolean flat = blockEsp.mode("dimension", "3D").equals("2D");
+            int rangeBlocks = (int) Math.min(128.0, blockEsp.number("range", 64.0));
+            int px = (int) eye.x, py = (int) eye.y, pz = (int) eye.z;
+            if (!wanted.isEmpty()) {
+                for (int dx = -rangeBlocks; dx <= rangeBlocks && next.size() < MAX_TARGETS; dx++) {
+                    for (int dy = -8; dy <= 8 && next.size() < MAX_TARGETS; dy++) {
+                        for (int dz = -rangeBlocks; dz <= rangeBlocks && next.size() < MAX_TARGETS; dz++) {
+                            BlockPos pos = new BlockPos(px + dx, py + dy, pz + dz);
+                            String block = client.world.getBlockState(pos).getBlock().getName().getString()
+                                    .replace(" ", "").toLowerCase();
+                            if (block.contains(wanted)) {
+                                next.add(new Target("block", new Box(pos), color, flat));
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -128,6 +157,20 @@ public final class EspRenderer {
 
         for (Target target : targets) {
             if (drawn++ >= 32) break;
+            if (target.flat()) {
+                Vec3d center = target.box().getCenter();
+                float[] point = EspRenderer.project(center, width, height);
+                if (point == null) continue;
+                int size = Math.max(6, Math.min(26,
+                        (int) (260 / Math.max(1.0, center.distanceTo(client.gameRenderer.getCamera().getCameraPos())))));
+                int x = (int) point[0] - size / 2;
+                int y = (int) point[1] - size / 2;
+                outline(context, x, y, size, size, target.color());
+                if (showTracers && drawn <= 16) {
+                    line(context, width / 2, height - 8, (int) point[0], (int) point[1], target.color());
+                }
+                continue;
+            }
             float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE;
             float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
             boolean visible = false;
@@ -169,6 +212,17 @@ public final class EspRenderer {
                 line(context, width / 2, height - 8, (int) center.x(), (int) center.y(), target.color());
             }
         }
+    }
+
+    private static int colorFor(String name) {
+        return switch (name) {
+            case "Blue" -> 0xFF59D6FF;
+            case "Green" -> 0xFF80FF74;
+            case "Red" -> 0xFFFF5242;
+            case "Purple" -> 0xFFD5A4FF;
+            case "White" -> 0xFFFFFFFF;
+            default -> 0xFFFFB02E;
+        };
     }
 
     private static boolean isOn(String id) {

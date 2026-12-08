@@ -11,13 +11,19 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Mio-client inspired "Hack" ClickGUI: dense sidebar layout, fully customizable. */
+/** Column-based ClickGUI modelled on Meteor/Mio: one category per column, dense module lists. */
 public final class HackClickGuiScreen extends Screen {
+    private static final Category[] ORDER = {
+            Category.COMBAT, Category.PLAYER, Category.MOVEMENT,
+            Category.RENDER, Category.WORLD, Category.MISC
+    };
+    private static final int HEADER_H = 32;
     private static final int[] ACCENTS = {
             0xFFFF5242, 0xFFFFB02E, 0xFF59D6FF, 0xFF80FF74, 0xFFD5A4FF, 0xFFFFFFFF
     };
@@ -25,362 +31,231 @@ public final class HackClickGuiScreen extends Screen {
             0xFF0B0D12, 0xFF10151D, 0xFF15100A, 0xFF07121D, 0xFF130B1E
     };
 
-    private int selected = 0; // 0..4 categories, 5 = themes
     private String search = "";
     private boolean searchFocused;
+    private boolean themesOpen;
     private int scroll;
-    private int panelX, panelY, panelW, panelH, sidebarW, contentX, contentY, contentW;
-    private List<Module> visible = List.of();
+    private int colW;
+    private int rowH;
+    private int capacity;
+    private int listY;
+    private final List<Module>[] columns = new List[ORDER.length];
     private int filterRevision = -1;
-    private int filterSelected = -1;
     private String filterSearch = "";
 
     public HackClickGuiScreen() {
         super(Text.literal("SuperZ Hack GUI"));
+        refresh();
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         MinecraftClient client = MinecraftClient.getInstance();
         int accent = Config.hackAccent;
-        int panel = withAlpha(Config.hackPanel, Config.hackOpacity);
-        context.fill(0, 0, width, height, 0xD405070B);
+        context.fill(0, 0, width, height, 0xA404060B);
 
-        // Render in virtual space so SCALE changes the whole layout and text size.
-        float scale = scale();
-        int virtualW = Math.max(320, (int) Math.ceil(width / scale));
-        int virtualH = Math.max(240, (int) Math.ceil(height / scale));
-        mouseX = (int) (mouseX / scale);
-        mouseY = (int) (mouseY / scale);
-        context.getMatrices().pushMatrix();
-        context.getMatrices().scale(scale, scale);
-        panelX = 10;
-        panelY = 10;
-        panelW = virtualW - 20;
-        panelH = virtualH - 20;
-        sidebarW = Math.min(Config.hackSidebarWidth, panelW / 3);
-        contentX = panelX + sidebarW + 10;
-        contentY = panelY + 70;
-        contentW = panelW - sidebarW - 20;
+        refresh();
+        colW = width / (ORDER.length + 1);
+        rowH = Math.max(18, Math.min(28, Config.hackRowHeight));
+        listY = HEADER_H + 38;
+        capacity = Math.max(1, (height - listY - 44) / rowH);
+        scroll = Math.max(0, Math.min(scroll, Math.max(0, capacity - 1)));
 
-        context.fill(panelX, panelY, panelX + panelW, panelY + panelH, panel);
-        context.fill(panelX, panelY, panelX + panelW, panelY + 2, accent);
-        context.drawText(client.textRenderer, Config.hackTitle, panelX + 10, panelY + 10, accent, false);
-        context.drawText(client.textRenderer, "HACK GUI  /  MIO STYLE  /  0.1",
-                panelX + 10, panelY + 24, 0xFF8E9BAB, false);
-        context.drawText(client.textRenderer, "RIGHT SHIFT TO CLOSE  ·  ESC",
-                panelX + panelW - 186, panelY + 16, 0xFF8E9BAB, false);
-
-        context.fill(panelX + 8, panelY + 42, panelX + panelW - 8, panelY + 64, 0xAA0A1018);
-        String label = searchFocused ? "> " + search + "_" : "SEARCH  " + (search.isEmpty() ? "modules" : search);
-        context.drawText(client.textRenderer, label, panelX + 16, panelY + 49,
-                searchFocused ? accent : 0xFF8E9BAB, false);
-
-        int sidebarY = contentY;
-        Category[] categories = Category.values();
-        for (int i = 0; i <= categories.length; i++) {
-            String text = i == categories.length ? "Themes" : categories[i].title();
-            int color = i == categories.length ? accent : (Config.hackCategoryColors ? categories[i].color() : accent);
-            boolean active = selected == i;
-            context.fill(panelX + 8, sidebarY, panelX + sidebarW, sidebarY + 24,
-                    active ? withAlpha(color, 80) : 0xAA10161F);
-            if (active) context.fill(panelX + 8, sidebarY, panelX + 11, sidebarY + 24, color);
-            context.drawText(client.textRenderer, text, panelX + 16, sidebarY + 7,
-                    active ? color : 0xFFD1D9E3, false);
-            sidebarY += 28;
+        for (int i = 0; i < ORDER.length; i++) {
+            int x = i * colW;
+            context.fill(x, 0, x + colW, height, withAlpha(Config.hackPanel, Math.max(120, Config.hackOpacity)));
+            context.fill(x, 0, x + colW, HEADER_H, accent);
+            context.fill(x, HEADER_H, x + colW, HEADER_H + 2, 0xFF1A1F27);
+            String title = ORDER[i].title();
+            context.drawText(client.textRenderer, title,
+                    x + (colW - client.textRenderer.getWidth(title)) / 2, 10, 0xFFFFFFFF, false);
+            context.drawText(client.textRenderer, "▼", x + colW - 14, 10, 0xFFFFFFFF, false);
+            renderColumn(context, client, i, x, mouseX, mouseY);
         }
 
-        if (selected == categories.length) {
-            renderThemeControls(context, client, mouseX, mouseY);
-        } else {
-            renderModules(context, client, categories[selected].title(), mouseX, mouseY);
-        }
+        int searchX = ORDER.length * colW;
+        context.fill(searchX, 0, width, height, withAlpha(Config.hackPanel, Math.max(120, Config.hackOpacity)));
+        context.fill(searchX, 0, width, HEADER_H, accent);
+        context.drawText(client.textRenderer, "Search", searchX + (width - searchX - 34) / 2, 10,
+                0xFFFFFFFF, false);
+        context.drawText(client.textRenderer, "▼", width - 14, 10, 0xFFFFFFFF, false);
+        context.fill(searchX + 8, HEADER_H + 8, width - 8, HEADER_H + 30, 0xFF141A22);
+        String label = searchFocused ? "> " + search + "_" : (search.isEmpty() ? "search modules" : search);
+        context.drawText(client.textRenderer, label, searchX + 14, HEADER_H + 15,
+                searchFocused ? accent : 0xFF8493A3, false);
 
-        int footerY = panelY + panelH - 34;
-        context.fill(panelX + 8, footerY, panelX + panelW - 8, footerY + 24, 0xAA10161F);
-        footerButton(context, client, panelX + 16, footerY, 110, "STYLE  HACK", accent, mouseX, mouseY);
-        footerButton(context, client, panelX + 134, footerY, 110,
-                "SCALE  " + String.format(Locale.ROOT, "%.2f", Config.guiScale), accent, mouseX, mouseY);
-        footerButton(context, client, panelX + 252, footerY, 130, "OPACITY  " + Config.hackOpacity, accent, mouseX, mouseY);
-        footerButton(context, client, panelX + panelW - 106, footerY, 90, "SAVE", accent, mouseX, mouseY);
-        context.getMatrices().popMatrix();
+        int footerY = height - 38;
+        context.fill(0, footerY, width, height, 0xE5080B11);
+        footerButton(context, client, 8, footerY + 6, 110, "STYLE  HACK", accent, mouseX, mouseY);
+        footerButton(context, client, 126, footerY + 6, 110,
+                "ROW  " + Config.hackRowHeight, accent, mouseX, mouseY);
+        footerButton(context, client, 244, footerY + 6, 90,
+                themesOpen ? "CLOSE THEMES" : "THEMES", accent, mouseX, mouseY);
+        footerButton(context, client, width - 98, footerY + 6, 90, "SAVE", accent, mouseX, mouseY);
+
+        if (themesOpen) renderThemes(context, client, mouseX, mouseY);
         super.render(context, mouseX, mouseY, delta);
     }
 
-    private static float scale() {
-        return (float) Config.guiScale;
-    }
-
-    private void renderModules(DrawContext context, MinecraftClient client, String title,
-                               int mouseX, int mouseY) {
-        int accent = Config.hackAccent;
-        List<Module> modules = filtered();
-        int rowH = Config.hackRowHeight;
-        int capacity = Math.max(1, (panelH - 130) / rowH);
-        scroll = Math.max(0, Math.min(scroll, Math.max(0, modules.size() - capacity)));
-        context.drawText(client.textRenderer, title.toUpperCase(Locale.ROOT) + "  " + modules.size(),
-                contentX, contentY - 14, 0xFF82909F, false);
-        for (int i = 0; i < Math.min(capacity, modules.size() - scroll); i++) {
-            Module module = modules.get(i + scroll);
-            int y = contentY + i * rowH;
-            boolean hover = mouseX >= contentX && mouseX <= contentX + contentW
-                    && mouseY >= y && mouseY <= y + rowH - 2;
-            context.fill(contentX, y, contentX + contentW, y + rowH - 2,
-                    hover ? 0xCC131E2A : 0x99101822);
-            if (module.enabled()) context.fill(contentX, y, contentX + 2, y + rowH - 2, accent);
-            context.drawText(client.textRenderer, module.enabled() ? "ON" : "OFF",
-                    contentX + 7, y + (rowH - 8) / 2, module.enabled() ? accent : 0xFF74818F, false);
-            context.drawText(client.textRenderer, module.name(), contentX + 40, y + 4,
-                    module.enabled() ? accent : 0xFFE3E9F0, false);
-            if (!Config.hackCompact) {
-                context.drawText(client.textRenderer, module.description(), contentX + 40,
-                        y + Math.min(rowH - 12, 14), 0xFF91A0B0, false);
+    private void renderColumn(DrawContext context, MinecraftClient client, int index, int x,
+                              int mouseX, int mouseY) {
+        List<Module> modules = columns[index];
+        for (int i = 0; i < Math.min(capacity, modules.size()); i++) {
+            Module module = modules.get(i);
+            int y = listY + i * rowH;
+            boolean hover = mouseX >= x && mouseX < x + colW && mouseY >= y && mouseY < y + rowH - 2;
+            boolean active = module.enabled();
+            if (hover || active) {
+                context.fill(x + 2, y, x + colW - 2, y + rowH - 2, hover ? 0xFF242C36 : 0xFF1C222B);
+                context.fill(x + 2, y, x + 5, y + rowH - 2, active ? Config.hackAccent : 0xFF8B96A3);
             }
-            String status = switch (module.status()) {
-                case LIVE -> "LIVE";
-                case TEST -> "TEST";
-                case PLANNED -> "PLANNED";
-            };
-            context.drawText(client.textRenderer, status, contentX + contentW - 52, y + 4,
-                    module.status() == Module.Status.LIVE ? 0xFF80FF74 :
-                            module.status() == Module.Status.TEST ? 0xFFFFB02E : 0xFF82909F, false);
-            if (!module.settings().isEmpty()) {
-                dev.superz.core.Setting setting = module.settings().get(0);
-                int cx = contentX + contentW - 150;
-                context.drawText(client.textRenderer, setting.display(), cx + 28, y + 4, 0xFFE7EDF5, false);
-                context.drawText(client.textRenderer, "-", cx + 8, y + 4, accent, false);
-                context.drawText(client.textRenderer, "+", cx + 120, y + 4, accent, false);
+            String name = module.name();
+            while (client.textRenderer.getWidth(name) > colW - 16 && name.length() > 1) {
+                name = name.substring(0, name.length() - 2);
             }
+            context.drawText(client.textRenderer, name,
+                    x + (colW - client.textRenderer.getWidth(name)) / 2, y + (rowH - 8) / 2,
+                    active ? Config.hackAccent : (hover ? 0xFFFFFFFF : 0xFFE1E6ED), false);
         }
     }
 
-    private void renderThemeControls(DrawContext context, MinecraftClient client, int mouseX, int mouseY) {
-        int accent = Config.hackAccent;
-        int sy = contentY;
-        row(context, client, sy, "TITLE       " + Config.hackTitle, accent);
-        sy += 30;
-        row(context, client, sy, "ACCENT      " + hex(Config.hackAccent), accent);
-        sy += 30;
-        row(context, client, sy, "PANEL       " + hex(Config.hackPanel), accent);
-        sy += 30;
-        row(context, client, sy, "OPACITY     " + Config.hackOpacity, accent);
-        sy += 30;
-        row(context, client, sy, "ROW HEIGHT  " + Config.hackRowHeight, accent);
-        sy += 30;
-        row(context, client, sy, "SIDEBAR     " + Config.hackSidebarWidth, accent);
-        sy += 30;
-        row(context, client, sy, "COMPACT     " + (Config.hackCompact ? "ON" : "OFF"), accent);
-        sy += 30;
-        row(context, client, sy, "CATEGORY FX " + (Config.hackCategoryColors ? "ON" : "OFF"), accent);
-        sy += 30;
-        row(context, client, sy, "RESET       defaults", accent);
-        sy += 30;
-        row(context, client, sy, "OPEN SZ THEMES TAB", accent);
+    private void renderThemes(DrawContext context, MinecraftClient client, int mouseX, int mouseY) {
+        int w = Math.min(width - 40, 460);
+        int h = Math.min(height - 100, 400);
+        int x = (width - w) / 2;
+        int y = (height - h) / 2;
+        context.fill(x, y, x + w, y + h, 0xF50C0F16);
+        context.fill(x, y, x + w, y + 2, Config.hackAccent);
+        String[] labels = {
+                "TITLE       " + Config.hackTitle,
+                "ACCENT      " + hex(Config.hackAccent),
+                "PANEL       " + hex(Config.hackPanel),
+                "OPACITY     " + Config.hackOpacity,
+                "ROW HEIGHT  " + Config.hackRowHeight,
+                "CATEGORY FX " + (Config.hackCategoryColors ? "ON" : "OFF"),
+                "RESET       defaults"
+        };
+        for (int i = 0; i < labels.length; i++) {
+            int ry = y + 24 + i * 30;
+            boolean hover = mouseX >= x + 10 && mouseX <= x + w - 10 && mouseY >= ry && mouseY <= ry + 24;
+            context.fill(x + 10, ry, x + w - 10, ry + 24, hover ? 0xFF222B36 : 0xFF141A22);
+            context.drawText(client.textRenderer, labels[i], x + 20, ry + 8, 0xFFE3E9F0, false);
+        }
     }
 
-    private void row(DrawContext context, MinecraftClient client, int y, String label, int accent) {
-        boolean hover = false; // handled by click bounds
-        context.fill(contentX, y, contentX + contentW, y + 24, hover ? 0xCC131E2A : 0x99101822);
-        context.fill(contentX, y, contentX + 2, y + 24, accent);
-        context.drawText(client.textRenderer, label, contentX + 10, y + 7, 0xFFE3E9F0, false);
-    }
-
-    private void footerButton(DrawContext context, MinecraftClient client, int x, int y, int w,
-                              String label, int accent, int mouseX, int mouseY) {
-        boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 24;
-        context.fill(x, y, x + w, y + 24, hover ? withAlpha(accent, 70) : 0xAA10161F);
-        context.drawText(client.textRenderer, label, x + 8, y + 7,
-                hover ? accent : 0xFFD5DDE7, false);
-    }
-
-    private List<Module> filtered() {
+    private void refresh() {
         int revision = SuperZ.MODULES.revision();
-        if (filterRevision == revision && filterSelected == selected && filterSearch.equals(search)) {
-            return visible;
+        if (filterRevision == revision && filterSearch.equals(search)) return;
+        for (int i = 0; i < ORDER.length; i++) {
+            List<Module> result = new ArrayList<>();
+            String needle = search.toLowerCase(Locale.ROOT).trim();
+            for (Module module : SuperZ.MODULES.in(ORDER[i])) {
+                if (!needle.isEmpty() && !module.name().toLowerCase(Locale.ROOT).contains(needle)
+                        && !module.description().toLowerCase(Locale.ROOT).contains(needle)) continue;
+                result.add(module);
+            }
+            columns[i] = result;
         }
-        Category[] categories = Category.values();
-        Category category = categories[Math.min(selected, categories.length - 1)];
-        String needle = search.toLowerCase(Locale.ROOT).trim();
-        List<Module> result = new ArrayList<>();
-        for (Module module : SuperZ.MODULES.in(category)) {
-            if (!needle.isEmpty()
-                    && !module.name().toLowerCase(Locale.ROOT).contains(needle)
-                    && !module.description().toLowerCase(Locale.ROOT).contains(needle)) continue;
-            result.add(module);
-        }
-        visible = result;
         filterRevision = revision;
-        filterSelected = selected;
         filterSearch = search;
-        return visible;
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubleClick) {
-        float scale = scale();
-        double mx = click.x() / scale;
-        double my = click.y() / scale;
-        Category[] categories = Category.values();
-        int sidebarY = contentY;
-        for (int i = 0; i <= categories.length; i++) {
-            if (inside(mx, my, panelX + 8, sidebarY, sidebarW - 8, 24)) {
-                selected = i;
-                scroll = 0;
+        double mx = click.x();
+        double my = click.y();
+        if (themesOpen) {
+            int w = Math.min(width - 40, 460);
+            int h = Math.min(height - 100, 400);
+            int x = (width - w) / 2;
+            int y = (height - h) / 2;
+            for (int i = 0; i < 7; i++) {
+                int ry = y + 24 + i * 30;
+                if (mx < x + 10 || mx > x + w - 10 || my < ry || my > ry + 24) continue;
+                switch (i) {
+                    case 0 -> searchFocused = true;
+                    case 1 -> Config.hackAccent = ACCENTS[(indexOf(ACCENTS, Config.hackAccent) + 1) % ACCENTS.length];
+                    case 2 -> Config.hackPanel = PANELS[(indexOf(PANELS, Config.hackPanel) + 1) % PANELS.length];
+                    case 3 -> Config.hackOpacity = Config.hackOpacity >= 255 ? 144 : Math.min(255, Config.hackOpacity + 24);
+                    case 4 -> Config.hackRowHeight = Config.hackRowHeight >= 38 ? 18 : Config.hackRowHeight + 4;
+                    case 5 -> Config.hackCategoryColors = !Config.hackCategoryColors;
+                    case 6 -> {
+                        Config.hackAccent = 0xFFFF5242;
+                        Config.hackPanel = 0xFF0B0D12;
+                        Config.hackOpacity = 226;
+                        Config.hackRowHeight = 26;
+                        Config.hackTitle = "SUPERZ HACK";
+                        Config.hackCategoryColors = true;
+                    }
+                }
+                Config.save();
                 return true;
             }
-            sidebarY += 28;
+            if (my >= y && my <= y + h) return true;
         }
-        if (inside(mx, my, panelX + 8, panelY + 42, panelW - 16, 22)) {
+
+        int searchX = ORDER.length * colW;
+        if (mx >= searchX + 8 && mx <= width - 8 && my >= HEADER_H + 8 && my <= HEADER_H + 30) {
             searchFocused = true;
             return true;
         }
         searchFocused = false;
 
-        if (selected == categories.length) {
-            return clickThemeControls(mx, my);
+        if (my >= listY && my < height - 44) {
+            int column = (int) (mx / colW);
+            if (column >= 0 && column < ORDER.length) {
+                int row = (int) ((my - listY) / rowH) + scroll;
+                List<Module> modules = columns[column];
+                if (row >= 0 && row < modules.size()) {
+                    Module module = modules.get(row);
+                    if (click.button() == 1) {
+                        MinecraftClient.getInstance().setScreen(new ModuleSettingsScreen(module, this));
+                    } else {
+                        module.toggle();
+                        Config.save();
+                    }
+                    return true;
+                }
+            }
         }
 
-        List<Module> modules = filtered();
-        int rowH = Config.hackRowHeight;
-        int capacity = Math.max(1, (panelH - 130) / rowH);
-        for (int i = 0; i < Math.min(capacity, modules.size() - scroll); i++) {
-            Module module = modules.get(i + scroll);
-            int y = contentY + i * rowH;
-            if (!inside(mx, my, contentX, y, contentW, rowH - 2)) continue;
-            if (click.button() == 1) {
-                MinecraftClient.getInstance().setScreen(new ModuleSettingsScreen(module, this));
+        int footerY = height - 38;
+        if (my >= footerY + 6 && my <= footerY + 30) {
+            if (mx >= 8 && mx <= 118) {
+                Config.guiStyle = GuiStyle.SUPERZ;
+                MinecraftClient.getInstance().setScreen(new ClickGuiScreen());
+                Config.save();
                 return true;
             }
-            if (!module.settings().isEmpty()) {
-                dev.superz.core.Setting setting = module.settings().get(0);
-                int cx = contentX + contentW - 150;
-                if (inside(mx, my, cx, y, 20, rowH - 2)) setting.adjust(-1);
-                else if (inside(mx, my, cx + 112, y, 20, rowH - 2)) setting.adjust(1);
-                else module.toggle();
-            } else {
-                module.toggle();
+            if (mx >= 126 && mx <= 236) {
+                Config.hackRowHeight = Config.hackRowHeight >= 38 ? 18 : Config.hackRowHeight + 4;
+                Config.save();
+                return true;
             }
-            Config.save();
-            return true;
-        }
-
-        int footerY = panelY + panelH - 34;
-        if (inside(mx, my, panelX + 16, footerY, 110, 24)) {
-            Config.guiStyle = GuiStyle.SUPERZ;
-            MinecraftClient.getInstance().setScreen(new ClickGuiScreen());
-            Config.save();
-            return true;
-        }
-        if (inside(mx, my, panelX + 134, footerY, 110, 24)) {
-            Config.cycleGuiScale();
-            Config.save();
-            return true;
-        }
-        if (inside(mx, my, panelX + 252, footerY, 130, 24)) {
-            Config.hackOpacity = Config.hackOpacity >= 255 ? 144 : Math.min(255, Config.hackOpacity + 24);
-            Config.save();
-            return true;
-        }
-        if (inside(mx, my, panelX + panelW - 106, footerY, 90, 24)) {
-            Config.save();
-            return true;
+            if (mx >= 244 && mx <= 334) {
+                themesOpen = !themesOpen;
+                return true;
+            }
+            if (mx >= width - 98 && mx <= width - 8) {
+                Config.save();
+                return true;
+            }
         }
         return super.mouseClicked(click, doubleClick);
     }
 
-    private boolean clickThemeControls(double mx, double my) {
-        int sy = contentY;
-        if (rowClick(mx, my, sy)) {
-            searchFocused = true;
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackAccent = ACCENTS[(indexOf(ACCENTS, Config.hackAccent) + 1) % ACCENTS.length];
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackPanel = PANELS[(indexOf(PANELS, Config.hackPanel) + 1) % PANELS.length];
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackOpacity = Config.hackOpacity >= 255 ? 144 : Math.min(255, Config.hackOpacity + 24);
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackRowHeight = Config.hackRowHeight >= 38 ? 18 : Config.hackRowHeight + 4;
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackSidebarWidth = Config.hackSidebarWidth >= 180 ? 90 : Config.hackSidebarWidth + 30;
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackCompact = !Config.hackCompact;
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackCategoryColors = !Config.hackCategoryColors;
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.hackAccent = 0xFFFF5242;
-            Config.hackPanel = 0xFF0B0D12;
-            Config.hackOpacity = 226;
-            Config.hackRowHeight = 26;
-            Config.hackSidebarWidth = 132;
-            Config.hackCompact = true;
-            Config.hackTitle = "SUPERZ HACK";
-            Config.hackCategoryColors = true;
-            Config.save();
-            return true;
-        }
-        sy += 30;
-        if (rowClick(mx, my, sy)) {
-            Config.save();
-            ClickGuiScreen.openThemes();
-            MinecraftClient.getInstance().setScreen(new ClickGuiScreen());
-            return true;
-        }
-        return false;
-    }
-
-    private boolean rowClick(double mx, double my, int y) {
-        return inside(mx, my, contentX, y, contentW, 24);
-    }
-
-    private static int indexOf(int[] values, int value) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i] == value) return i;
-        }
-        return 0;
-    }
-
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        scroll -= (int) Math.signum(vertical);
+        scroll = Math.max(0, scroll - (int) Math.signum(vertical));
         return true;
     }
 
     @Override
     public boolean charTyped(CharInput input) {
-        if (!searchFocused) return super.charTyped(input);
-        if (input.isValidChar() && input.asString().matches("[a-zA-Z0-9 _\\-]")) {
-            search += input.asString();
+        if (!searchFocused || !input.isValidChar()) return super.charTyped(input);
+        String value = input.asString();
+        if (value.matches("[a-zA-Z0-9 _\\-]") && search.length() < 48) {
+            search += value;
             scroll = 0;
             return true;
         }
@@ -390,13 +265,12 @@ public final class HackClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int key = input.key();
-        if (searchFocused && key == 259) {
+        if (searchFocused && key == GLFW.GLFW_KEY_BACKSPACE) {
             if (!search.isEmpty()) search = search.substring(0, search.length() - 1);
             return true;
         }
-        if (key == 256) {
-            Config.save();
-            MinecraftClient.getInstance().setScreen(null);
+        if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            close();
             return true;
         }
         return super.keyPressed(input);
@@ -413,8 +287,16 @@ public final class HackClickGuiScreen extends Screen {
         return false;
     }
 
-    private static boolean inside(double x, double y, int left, int top, int w, int h) {
-        return x >= left && x <= left + w && y >= top && y <= top + h;
+    private static void footerButton(DrawContext context, MinecraftClient client, int x, int y, int w,
+                                     String label, int accent, double mouseX, double mouseY) {
+        boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 24;
+        context.fill(x, y, x + w, y + 24, hover ? withAlpha(accent, 80) : 0xFF141A22);
+        context.drawText(client.textRenderer, label, x + 8, y + 8, hover ? accent : 0xFFE3E9F0, false);
+    }
+
+    private static int indexOf(int[] values, int value) {
+        for (int i = 0; i < values.length; i++) if (values[i] == value) return i;
+        return 0;
     }
 
     private static int withAlpha(int rgb, int alpha) {
