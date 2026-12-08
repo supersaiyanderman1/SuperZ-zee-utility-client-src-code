@@ -169,8 +169,6 @@ public final class ModuleSettingsScreen extends Screen {
         context.drawText(client.textRenderer, "R", listX + listW - 22, y + 10, 0xFF8493A3, false);
     }
 
-    private static void drawGroupHeaderPlaceholder() { }
-
     private static void checkbox(DrawContext context, int x, int y, boolean checked, int accent) {
         context.fill(x, y, x + 16, y + 16, 0xFF202833);
         if (checked) {
@@ -185,10 +183,6 @@ public final class ModuleSettingsScreen extends Screen {
         boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 24;
         context.fill(x, y, x + w, y + 24, hover ? withAlpha(accent, 80) : 0xFF1B222C);
         context.drawText(client.textRenderer, label, x + 10, y + 8, hover ? accent : 0xFFE3E9F0, false);
-    }
-
-    private void rowBounds(int index) {
-        // Rows are laid out top-down; compute y from group headers seen so far.
     }
 
     private int rowY(int index) {
